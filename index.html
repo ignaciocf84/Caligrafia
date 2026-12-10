@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ficha de caligrafía — Don Quijote de la Mancha (6.º de Primaria)</title>
 
-  <!-- Carga obligatoria de Google Fonts: Shadows Into Light Two, Cinzel y Nunito -->
+  <!-- Carga obligatoria de Google Fonts: Shadows Into Light Two, Playwrite ES, Cinzel y Nunito -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&family=Shadows+Into+Light+Two&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&family=Playwrite+ES:wght@100..400&family=Shadows+Into+Light+Two&display=swap" rel="stylesheet">
 
   <!-- Tailwind CSS para la interfaz interactiva en pantalla -->
   <script src="https://cdn.tailwindcss.com"></script>
 
   <style>
-    /* Configuración estricta de impresión A4 vertical sin márgenes extra del navegador */
+    /* Configuración estricta de impresión A4 vertical sin márgenes extra */
     @page {
       size: A4 portrait;
       margin: 0;
@@ -28,166 +28,240 @@
       margin: 0;
       padding: 0;
       font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #e2e8f0;
+      background-color: #dfe5ec;
       color: #0f172a;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Estructura principal: panel editor lateral + zona de previsualización A4 */
-    .app-workspace {
+    /* =====================================================================
+       LAYOUT DE ESCRITORIO A PANTALLA COMPLETA (>= 860px)
+       ===================================================================== */
+    .app-shell {
       display: flex;
       flex-direction: column;
-      min-height: calc(100vh - 64px);
+      min-height: 100vh;
       width: 100%;
     }
 
-    @media (min-width: 1200px) {
-      .app-workspace {
-        flex-direction: row;
-        align-items: flex-start;
-      }
+    .topbar {
+      min-height: 54px;
+      flex-shrink: 0;
+      background-color: #ffffff;
+      border-bottom: 1px solid #cbd5e1;
+      z-index: 40;
     }
 
+    .app-workspace {
+      display: flex;
+      flex-direction: column-reverse;
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+    }
+
+    /* Pantalla principal de vista previa (IZQUIERDA en escritorio) */
+    .preview-pane {
+      flex: 1 1 0;
+      min-width: 0;
+      background-color: #dfe5ec;
+      overflow: auto;
+      padding: 20px 24px 36px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Menú de controles fijo (DERECHA en escritorio) */
     .editor-sidebar {
       width: 100%;
-      background-color: #f8fafc;
+      background-color: #ffffff;
       border-bottom: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
       flex-shrink: 0;
     }
 
-    @media (min-width: 1200px) {
+    @media (min-width: 860px) {
+      html, body {
+        height: 100vh;
+        width: 100vw;
+        overflow: hidden;
+      }
+
+      .app-shell {
+        height: 100vh;
+        width: 100vw;
+        overflow: hidden;
+      }
+
+      .app-workspace {
+        flex-direction: row;
+        overflow: hidden;
+      }
+
+      .preview-pane {
+        height: 100%;
+      }
+
       .editor-sidebar {
         width: 370px;
+        height: 100%;
         border-bottom: none;
-        border-right: 1px solid #cbd5e1;
-        position: sticky;
-        top: 66px;
-        max-height: calc(100vh - 66px);
+        border-left: 1px solid #cbd5e1;
         overflow-y: auto;
+        transition: width 0.2s ease, opacity 0.2s ease;
+      }
+
+      .editor-sidebar.collapsed {
+        width: 0;
+        border-left: none;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
       }
     }
 
-    /* Escenario de vista previa de las 2 hojas A4 */
-    .sheets-stage {
-      flex: 1 1 0;
+    /* Contenedor de las 2 hojas A4 (vertical o paralelo) */
+    .sheets-grid {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 24px;
-      padding: 24px 16px 48px 16px;
-      width: 100%;
-      overflow-x: auto;
+      gap: 22px;
+      width: max-content;
+      margin: 0 auto;
     }
 
-    /* Etiqueta discreta entre hojas (solo pantalla) */
+    .sheets-grid.mode-parallel {
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .sheet-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
     .sheet-label {
-      width: 210mm;
-      max-width: 210mm;
+      width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 800;
       color: #475569;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      margin-bottom: -16px;
       padding: 0 2px;
     }
 
-    /* Hoja A4 exacta: 210mm x 297mm */
+    /* Caja que reserva el tamaño exacto tras aplicar transform: scale() */
+    .sheet-zoom-box {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    /* Hoja A4 exacta a 96 DPI: 210mm x 297mm = 793.7px x 1122.5px */
     .a4-sheet {
-      width: 210mm;
-      height: 297mm;
-      min-width: 210mm;
+      width: 793.7px;
+      height: 1122.5px;
       background-color: #ffffff;
-      padding: 8mm 10mm 7mm 10mm;
+      padding: 36px 42px 26px 42px; /* ~9.5mm arriba, 11.1mm lados, 6.9mm abajo */
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      position: relative;
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
       overflow: hidden;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
-      border-radius: 3px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      border-radius: 2px;
     }
 
-    /* Encabezado Cara 1 — elegante y optimizado para impresión en blanco y negro */
+    /* =====================================================================
+       ENCABEZADO CARA 1 (ESCOLAR, LIMPIO PARA IMPRESIÓN B/N)
+       ===================================================================== */
     .header-cara1 {
-      height: 51mm;
+      height: 186px;
       flex-shrink: 0;
       display: flex;
       align-items: stretch;
       justify-content: space-between;
-      gap: 4mm;
-      border-top: 1.8pt solid #111827;
-      border-bottom: 1.2pt solid #111827;
-      padding: 2.5mm 0;
-      margin-bottom: 3mm;
+      gap: 14px;
+      border-top: 2.2px solid #111827;
+      border-bottom: 1.5px solid #111827;
+      padding: 9px 0;
+      margin-bottom: 10px;
     }
 
     .header-cara1.no-illustration {
-      height: 43mm;
+      height: 152px;
     }
 
     .header-left {
-      width: 133mm;
+      flex: 1 1 0;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
 
-    .header-cara1.no-illustration .header-left {
-      width: 100%;
-    }
-
     .header-kicker {
       font-family: 'Nunito', sans-serif;
-      font-size: 8.5pt;
-      font-weight: 700;
-      letter-spacing: 0.1em;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
       color: #334155;
-      margin: 0 0 0.8mm 0;
+      margin: 0 0 2px 0;
     }
 
     .header-title {
       font-family: 'Cinzel', Georgia, serif;
-      font-size: 15.5pt;
+      font-size: 17.5px;
       font-weight: 700;
-      line-height: 1.15;
+      line-height: 1.16;
       color: #0f172a;
-      margin: 0 0 0.8mm 0;
+      margin: 0 0 2px 0;
       letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .header-subtitle {
       font-family: 'Nunito', sans-serif;
-      font-size: 9.2pt;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       color: #334155;
-      margin: 0 0 2.2mm 0;
+      margin: 0 0 6px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* Campos de datos del alumno con línea limpia para escribir */
     .student-grid {
       display: flex;
       flex-direction: column;
-      gap: 2.4mm;
-      margin-bottom: 2mm;
+      gap: 7px;
+      margin-bottom: 5px;
     }
 
     .field-row {
       display: flex;
       align-items: flex-end;
-      gap: 3mm;
-      font-size: 9.2pt;
+      gap: 12px;
+      font-size: 11.5px;
       color: #111827;
     }
 
     .field-item {
       display: flex;
       align-items: flex-end;
-      gap: 1.8mm;
+      gap: 6px;
       flex: 1;
     }
 
@@ -195,35 +269,37 @@
       font-weight: 700;
       white-space: nowrap;
       line-height: 1;
-      padding-bottom: 0.5mm;
+      padding-bottom: 2px;
     }
 
     .field-line {
       flex: 1;
-      border-bottom: 0.8pt solid #334155;
-      min-height: 4.5mm;
+      border-bottom: 1px solid #334155;
+      min-height: 15px;
     }
 
     .header-instruction {
       margin: 0;
-      padding: 1.2mm 0 1.2mm 2.5mm;
-      border-left: 2pt solid #111827;
-      font-size: 8.2pt;
+      padding: 3px 0 3px 8px;
+      border-left: 2.5px solid #111827;
+      font-size: 10.2px;
       line-height: 1.28;
       color: #1e293b;
     }
 
     /* Marco derecho del dibujo para colorear */
     .header-right {
-      width: 53mm;
+      width: 194px;
+      flex-shrink: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      border: 0.9pt dashed #475569;
-      border-radius: 2mm;
-      padding: 1.4mm 1.6mm 1.2mm 1.6mm;
+      border: 1.2px dashed #475569;
+      border-radius: 6px;
+      padding: 5px 6px 4px 6px;
       background-color: #ffffff;
+      margin: 0;
     }
 
     .header-cara1.no-illustration .header-right {
@@ -231,57 +307,64 @@
     }
 
     .coloring-svg {
-      width: 49mm;
-      height: 39.5mm;
+      width: 180px;
+      height: 142px;
       display: block;
     }
 
     .coloring-caption {
       font-family: 'Nunito', sans-serif;
-      font-size: 7.8pt;
+      font-size: 9.8px;
       font-weight: 700;
       color: #1e293b;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       text-align: center;
       line-height: 1.1;
       margin: 0;
     }
 
-    /* Encabezado compacto Cara 2 */
+    /* =====================================================================
+       ENCABEZADO COMPACTO CARA 2
+       ===================================================================== */
     .header-cara2 {
-      height: 10mm;
+      height: 36px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-top: 1.5pt solid #111827;
-      border-bottom: 1pt solid #111827;
-      padding: 0 0.5mm;
-      margin-bottom: 3mm;
+      border-top: 2px solid #111827;
+      border-bottom: 1.2px solid #111827;
+      padding: 0 2px;
+      margin-bottom: 10px;
     }
 
     .header-cara2-title {
       font-family: 'Cinzel', Georgia, serif;
-      font-size: 10.5pt;
+      font-size: 13px;
       font-weight: 700;
       color: #0f172a;
       letter-spacing: 0.02em;
       margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 530px;
     }
 
     .header-cara2-meta {
       font-family: 'Nunito', sans-serif;
-      font-size: 8.8pt;
+      font-size: 11px;
       font-weight: 700;
       color: #334155;
       margin: 0;
+      white-space: nowrap;
     }
 
     /* Contenedor SVG de las dobles pautas */
     .pauta-container {
       flex: 1 1 0;
       min-height: 0;
-      width: 190mm;
+      width: 100%;
       display: flex;
       align-items: flex-start;
       justify-content: center;
@@ -291,398 +374,499 @@
 
     .pauta-svg {
       display: block;
-      width: 190mm;
+      width: 100%;
+      height: 100%;
       background-color: #ffffff;
     }
 
     /* Pie de página discreto */
     .sheet-footer {
-      height: 5.5mm;
+      height: 20px;
       flex-shrink: 0;
-      margin-top: 2mm;
-      padding-top: 1.2mm;
-      border-top: 0.5pt solid #94a3b8;
+      margin-top: 6px;
+      padding-top: 4px;
+      border-top: 0.75px solid #94a3b8;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 7.6pt;
+      font-size: 9.5px;
       color: #475569;
     }
 
-    /* Estilo de controles range */
+    /* Controles range */
     input[type="range"] {
       accent-color: #0f172a;
       cursor: pointer;
     }
 
-    /* Reglas estrictas de impresión a PDF */
+    /* Pestañas del menú derecho */
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* =====================================================================
+       REGLAS ESTRICTAS DE IMPRESIÓN A PDF (2 PÁGINAS A4 EXACTAS)
+       ===================================================================== */
     @media print {
       html, body {
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
         width: 210mm !important;
+        height: auto !important;
+        overflow: visible !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
 
       .no-print,
-      .sheet-label,
-      .editor-sidebar {
+      .topbar,
+      .editor-sidebar,
+      .sheet-label {
         display: none !important;
       }
 
-      .app-workspace {
+      .app-shell,
+      .app-workspace,
+      .preview-pane,
+      .sheets-grid,
+      .sheet-unit {
         display: block !important;
-      }
-
-      .sheets-stage {
-        display: block !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        gap: 0 !important;
-        overflow: visible !important;
-      }
-
-      .a4-sheet {
         width: 210mm !important;
-        height: 296.5mm !important;
+        height: auto !important;
         margin: 0 !important;
-        box-shadow: none !important;
-        border: none !important;
-        border-radius: 0 !important;
-        overflow: hidden !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+        gap: 0 !important;
+      }
+
+      .sheet-zoom-box {
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
         break-after: page;
         page-break-after: always;
       }
 
-      .a4-sheet:last-of-type {
+      .sheet-unit:last-of-type .sheet-zoom-box {
         break-after: auto !important;
         page-break-after: auto !important;
+      }
+
+      .a4-sheet {
+        position: static !important;
+        transform: none !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
       }
     }
   </style>
 </head>
 <body>
+  <div class="app-shell">
 
-  <!-- BARRA SUPERIOR DE CONTROL Y EXPORTACIÓN (OCULTA AL IMPRIMIR) -->
-  <header class="no-print sticky top-0 z-50 w-full bg-white/95 backdrop-blur border-b border-slate-300 shadow-sm">
-    <div class="max-w-[1680px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <span class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
-          Generador de Fichas A4 · Caligrafía Don Quijote
-        </span>
-        <!-- Insignia dinámica de verificación de Google Fonts -->
-        <span id="font-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-          Cargando “Shadows Into Light Two”...
-        </span>
-        <span id="lines-summary" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-          Calculando pautas...
-        </span>
+    <!-- =================================================================
+         BARRA SUPERIOR COMPACTA (~54px)
+         ================================================================= -->
+    <header class="topbar no-print">
+      <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <!-- Izquierda: Título y estado de fuente -->
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-sm font-extrabold text-slate-900 tracking-tight whitespace-nowrap">
+            Generador de Caligrafía · Don Quijote 6.º
+          </span>
+          <span id="font-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+            Cargando Shadows Into Light Two...
+          </span>
+        </div>
+
+        <!-- Centro: Controles rápidos de vista previa y zoom -->
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+          <button type="button" data-view="fit-page" class="view-mode-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer">
+            Ajustar página
+          </button>
+          <button type="button" data-view="fit-width" class="view-mode-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer">
+            Ajustar ancho
+          </button>
+          <button type="button" data-view="parallel" class="view-mode-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer">
+            2 caras en paralelo
+          </button>
+          <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
+          <button id="btn-zoom-out" type="button" class="w-6 h-6 inline-flex items-center justify-center rounded-md text-slate-700 hover:bg-white font-extrabold text-xs transition cursor-pointer" title="Alejar">−</button>
+          <span id="zoom-readout" class="text-[11px] font-extrabold text-slate-800 w-10 text-center tabular-nums">100%</span>
+          <button id="btn-zoom-in" type="button" class="w-6 h-6 inline-flex items-center justify-center rounded-md text-slate-700 hover:bg-white font-extrabold text-xs transition cursor-pointer" title="Acercar">+</button>
+        </div>
+
+        <!-- Derecha: Exportación PDF, Imprimir y plegar panel -->
+        <div class="flex items-center gap-1.5">
+          <a id="fallback-pdf-link" href="#" download="ficha_caligrafia_quijote_6primaria.pdf" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition whitespace-nowrap">
+            Guardar archivo
+          </a>
+          <button id="btn-open-pdf" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-300 transition cursor-pointer whitespace-nowrap">
+            Abrir PDF
+          </button>
+          <button id="btn-print" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition cursor-pointer whitespace-nowrap">
+            Imprimir
+          </button>
+          <button id="btn-download-pdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-60 shadow-sm transition cursor-pointer whitespace-nowrap">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-8m0 8l-3-3m3 3l3-3M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+            </svg>
+            <span id="btn-pdf-label">Descargar PDF (A4 doble cara)</span>
+          </button>
+          <button id="btn-toggle-sidebar" type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition cursor-pointer" title="Plegar o desplegar menú derecho">
+            <svg id="icon-toggle-sidebar" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Enlace de descarga directa visible tras generar el PDF -->
-        <a id="fallback-pdf-link" href="#" download="ficha_caligrafia_quijote_6primaria.pdf" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-          </svg>
-          PDF listo · Guardar archivo
-        </a>
+      <!-- Barra de estado no intrusiva -->
+      <div id="status-banner" class="hidden border-t border-slate-200 bg-slate-50 px-4 py-1 text-xs font-semibold text-slate-700 text-center"></div>
+    </header>
 
-        <!-- Botón secundario para abrir el PDF en una pestaña nueva -->
-        <button id="btn-open-pdf" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-300 transition cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5h4M5 5v14h14v-4"/>
-          </svg>
-          Abrir PDF
-        </button>
+    <!-- =================================================================
+         CUERPO PRINCIPAL: VISTA PREVIA (IZQUIERDA) + MENÚ (DERECHA)
+         ================================================================= -->
+    <div class="app-workspace">
 
-        <!-- Botón secundario de impresión del navegador -->
-        <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
-          </svg>
-          Imprimir
-        </button>
+      <!-- PANTALLA PRINCIPAL DE VISTA PREVIA A LA IZQUIERDA -->
+      <main class="preview-pane" id="preview-pane">
+        <div class="sheets-grid" id="sheets-grid">
 
-        <!-- Botón principal de descarga PDF real (jsPDF 254 DPI) -->
-        <button id="btn-download-pdf" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-60 shadow-sm transition cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-8m0 8l-3-3m3 3l3-3M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-          </svg>
-          <span id="btn-pdf-label">Descargar PDF (A4 doble cara)</span>
-        </button>
-      </div>
+          <!-- CARA 1 (ANVERSO A4) -->
+          <div class="sheet-unit">
+            <div class="sheet-label no-print">
+              <span id="label-cara-1">Cara 1 · Anverso A4</span>
+              <span id="meta-cara-1">210 × 297 mm</span>
+            </div>
+            <div class="sheet-zoom-box" id="zoom-box-1">
+              <section class="a4-sheet" id="page-1" aria-label="Cara 1">
+                <header class="header-cara1" id="header-cara1">
+                  <div class="header-left">
+                    <div>
+                      <p class="header-kicker" id="preview-kicker">6.º de Educación Primaria</p>
+                      <h1 class="header-title" id="preview-main-title">TALLER DE CALIGRAFÍA · DON QUIJOTE DE LA MANCHA</h1>
+                      <p class="header-subtitle" id="preview-sub-1">Capítulo I (Primera parte) · Adaptación al castellano actual</p>
+                    </div>
+
+                    <div class="student-grid">
+                      <div class="field-row">
+                        <div class="field-item">
+                          <span class="field-label">Nombre y apellidos:</span>
+                          <span class="field-line"></span>
+                        </div>
+                      </div>
+                      <div class="field-row">
+                        <div class="field-item" style="flex: 1.1;">
+                          <span class="field-label">Fecha:</span>
+                          <span class="field-line"></span>
+                        </div>
+                        <div class="field-item" style="flex: 0.9;">
+                          <span class="field-label">Curso / Grupo:</span>
+                          <span class="field-line"></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p class="header-instruction">
+                      <strong>Consigna:</strong> copia cada renglón debajo del modelo cuidando el trazo. Ajusta las minúsculas dentro de la doble pauta y deja sobresalir mayúsculas, tildes y astas.
+                    </p>
+                  </div>
+
+                  <!-- Dibujo vectorial B/N para colorear -->
+                  <figure class="header-right" id="header-art-frame">
+                    <div id="art-slot" class="w-full flex justify-center"></div>
+                    <figcaption class="coloring-caption" id="art-caption">Colorea a don Quijote</figcaption>
+                  </figure>
+                </header>
+
+                <!-- Bloque SVG vectorial de dobles pautas (Cara 1) -->
+                <div class="pauta-container" id="pauta-box-1">
+                  <svg id="svg-page-1" class="pauta-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Renglones de caligrafía Cara 1"></svg>
+                </div>
+
+                <footer class="sheet-footer">
+                  <span>Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía</span>
+                  <span>Página 1 de 2 · Anverso</span>
+                </footer>
+              </section>
+            </div>
+          </div>
+
+          <!-- CARA 2 (REVERSO A4) -->
+          <div class="sheet-unit">
+            <div class="sheet-label no-print">
+              <span id="label-cara-2">Cara 2 · Reverso A4</span>
+              <span id="meta-cara-2">210 × 297 mm</span>
+            </div>
+            <div class="sheet-zoom-box" id="zoom-box-2">
+              <section class="a4-sheet" id="page-2" aria-label="Cara 2">
+                <header class="header-cara2">
+                  <h2 class="header-cara2-title" id="preview-sub-2">DON QUIJOTE DE LA MANCHA · Capítulo II (Primera parte)</h2>
+                  <span class="header-cara2-meta" id="preview-meta-2">6.º de Educación Primaria</span>
+                </header>
+
+                <!-- Bloque SVG vectorial de dobles pautas (Cara 2) -->
+                <div class="pauta-container" id="pauta-box-2">
+                  <svg id="svg-page-2" class="pauta-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Renglones de caligrafía Cara 2"></svg>
+                </div>
+
+                <footer class="sheet-footer">
+                  <span>Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía</span>
+                  <span>Página 2 de 2 · Reverso</span>
+                </footer>
+              </section>
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      <!-- MENÚ DE CONTROLES FIJO A LA DERECHA (370px) -->
+      <aside class="editor-sidebar no-print" id="editor-sidebar">
+        <!-- Navegación por pestañas compactas -->
+        <div class="sticky top-0 z-10 bg-white border-b border-slate-200 px-3 pt-2.5 pb-2">
+          <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg">
+            <button type="button" data-tab="tab-typo" class="sidebar-tab-btn px-2 py-1.5 rounded-md text-[11px] font-extrabold transition cursor-pointer">
+              1. Pauta
+            </button>
+            <button type="button" data-tab="tab-texts" class="sidebar-tab-btn px-2 py-1.5 rounded-md text-[11px] font-extrabold transition cursor-pointer">
+              2. Textos
+            </button>
+            <button type="button" data-tab="tab-header" class="sidebar-tab-btn px-2 py-1.5 rounded-md text-[11px] font-extrabold transition cursor-pointer">
+              3. Dibujo
+            </button>
+          </div>
+          <!-- Resumen rápido siempre visible -->
+          <div class="mt-2 flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-500">Ocupación actual:</span>
+            <div class="flex items-center gap-1.5">
+              <span id="badge-p1-mini" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold tabular-nums">C1: 0/0</span>
+              <span id="badge-p2-mini" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold tabular-nums">C2: 0/0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 space-y-4 flex-1">
+
+          <!-- PESTAÑA 1: TIPOGRAFÍA Y DOBLE PAUTA -->
+          <section id="tab-typo" class="tab-panel active space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Tipografía y doble pauta</h2>
+              <button id="btn-reset" type="button" class="text-[11px] font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer">
+                Restablecer
+              </button>
+            </div>
+
+            <!-- Selector de tipografía -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+              <span class="block text-xs font-bold text-slate-800">Tipografía</span>
+              <div class="grid grid-cols-2 gap-1.5" id="font-buttons">
+                <button type="button" data-font="shadows" class="font-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                  Shadows Into Light Two
+                  <span class="block text-[10px] font-normal opacity-80">Manuscrita escolar</span>
+                </button>
+                <button type="button" data-font="playwrite-es" class="font-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                  Playwrite España
+                  <span class="block text-[10px] font-normal opacity-80">Ligada española</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tamaño de letra: 10 pt a 22 pt -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-size" class="font-bold text-slate-800">Tamaño de letra</label>
+                <span id="val-size" class="font-extrabold text-slate-900 tabular-nums">15.5 pt</span>
+              </div>
+              <input id="ctrl-size" type="range" min="10" max="22" step="0.5" value="15.5" class="w-full">
+              <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>10 pt</span>
+                <span>16 pt</span>
+                <span>22 pt</span>
+              </div>
+            </div>
+
+            <!-- Tracking: 0 a 2.5 px -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-tracking" class="font-bold text-slate-800">Tracking (espaciado letras)</label>
+                <span id="val-tracking" class="font-extrabold text-slate-900 tabular-nums">0.6 px</span>
+              </div>
+              <input id="ctrl-tracking" type="range" min="0" max="2.5" step="0.1" value="0.6" class="w-full">
+              <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>0.0 px</span>
+                <span>1.2 px</span>
+                <span>2.5 px</span>
+              </div>
+            </div>
+
+            <!-- Altura de doble pauta (x-height): 70% a 180% -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-xheight" class="font-bold text-slate-800">Altura pauta (minúsculas)</label>
+                <span id="val-xheight" class="font-extrabold text-slate-900 tabular-nums">100%</span>
+              </div>
+              <input id="ctrl-xheight" type="range" min="70" max="180" step="1" value="100" class="w-full">
+              <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>70%</span>
+                <span>100%</span>
+                <span>180%</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900 leading-relaxed">
+              <strong>Ajuste en tiempo real:</strong> la doble pauta mide la altura real de las minúsculas de la tipografía activa (<em>Shadows Into Light Two</em> o <em>Playwrite España</em>). La línea base descansa exactamente sobre la línea inferior y el fondo se mantiene 100 % blanco.
+            </div>
+          </section>
+
+          <!-- PESTAÑA 2: TEXTOS Y PLANTILLAS -->
+          <section id="tab-texts" class="tab-panel space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Plantillas de Don Quijote</h2>
+              <button id="btn-convert-quotes" type="button" class="px-2 py-1 rounded-md text-[11px] font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-300 transition cursor-pointer" title="Convierte comillas rectas o angulares en comillas inglesas tipográficas">
+                Comillas a “ ”
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5" id="template-buttons">
+              <button type="button" data-template="cap1-2" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Capítulos I y II
+                <span class="block text-[10px] font-normal opacity-80">El hidalgo y 1.ª salida</span>
+              </button>
+              <button type="button" data-template="cap3-4" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Capítulos III y IV
+                <span class="block text-[10px] font-normal opacity-80">Armado caballero</span>
+              </button>
+              <button type="button" data-template="cap7-8" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Capítulos VII y VIII
+                <span class="block text-[10px] font-normal opacity-80">Sancho y molinos</span>
+              </button>
+              <button type="button" data-template="custom" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Personalizada
+                <span class="block text-[10px] font-normal opacity-80">Escribe o pega texto</span>
+              </button>
+            </div>
+
+            <!-- Editor Cara 1 -->
+            <div class="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <div class="flex items-center justify-between gap-2">
+                <label for="input-text-1" class="text-xs font-extrabold text-slate-800">Cara 1 (Anverso)</label>
+                <span id="counter-p1" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 tabular-nums">0 / 0</span>
+              </div>
+              <input id="input-sub-1" type="text" placeholder="Título / subtítulo Cara 1" class="w-full px-2 py-1 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-slate-600">
+              <textarea id="input-text-1" rows="6" placeholder="Texto para la primera cara..." class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/15 resize-y"></textarea>
+            </div>
+
+            <!-- Editor Cara 2 -->
+            <div class="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <div class="flex items-center justify-between gap-2">
+                <label for="input-text-2" class="text-xs font-extrabold text-slate-800">Cara 2 (Reverso)</label>
+                <span id="counter-p2" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 tabular-nums">0 / 0</span>
+              </div>
+              <input id="input-sub-2" type="text" placeholder="Cabecera Cara 2" class="w-full px-2 py-1 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-slate-600">
+              <textarea id="input-text-2" rows="6" placeholder="Texto para la segunda cara..." class="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/15 resize-y"></textarea>
+            </div>
+          </section>
+
+          <!-- PESTAÑA 3: ENCABEZADO Y DIBUJO PARA COLOREAR -->
+          <section id="tab-header" class="tab-panel space-y-3.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Encabezado escolar</h2>
+
+            <div class="space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div>
+                <label for="input-main-title" class="block text-[11px] font-bold text-slate-700 mb-1">Título principal</label>
+                <input id="input-main-title" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-600">
+              </div>
+              <div>
+                <label for="input-kicker" class="block text-[11px] font-bold text-slate-700 mb-1">Subtítulo / Curso</label>
+                <input id="input-kicker" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-600">
+              </div>
+            </div>
+
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 pt-1">Dibujo para colorear (Cara 1)</h2>
+            <div class="grid grid-cols-2 gap-2" id="art-buttons">
+              <button type="button" data-art="quijote-molino" class="art-btn px-2.5 py-2.5 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Don Quijote
+                <span class="block text-[10px] font-normal opacity-80">Lanza, escudo y molino</span>
+              </button>
+              <button type="button" data-art="molinos" class="art-btn px-2.5 py-2.5 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Molinos de viento
+                <span class="block text-[10px] font-normal opacity-80">Paisaje manchego</span>
+              </button>
+              <button type="button" data-art="yelmo-libros" class="art-btn px-2.5 py-2.5 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Yelmo y libros
+                <span class="block text-[10px] font-normal opacity-80">Escudo y pluma</span>
+              </button>
+              <button type="button" data-art="ninguno" class="art-btn px-2.5 py-2.5 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
+                Sin dibujo
+                <span class="block text-[10px] font-normal opacity-80">Más renglones en Cara 1</span>
+              </button>
+            </div>
+          </section>
+
+        </div>
+      </aside>
     </div>
-
-    <!-- Mensaje de estado / aviso no intrusivo -->
-    <div id="status-banner" class="hidden border-t border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 text-center"></div>
-  </header>
-
-  <!-- ÁREA DE TRABAJO: PANEL EDITOR LATERAL + PREVISUALIZACIÓN A4 -->
-  <div class="app-workspace">
-
-    <!-- PANEL LATERAL IZQUIERDO: PLANTILLAS, TEXTOS NUEVOS, DIBUJOS Y CALIBRACIÓN -->
-    <aside class="editor-sidebar no-print p-4 space-y-5">
-
-      <!-- 1. Selector de plantillas de Don Quijote o ficha personalizada -->
-      <section class="space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">1. Plantilla y contenidos</h2>
-          <span class="text-[11px] font-semibold text-slate-500">6.º Primaria</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2" id="template-buttons">
-          <button type="button" data-template="cap1-2" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Capítulos I y II
-            <span class="block text-[10px] font-normal opacity-80">El hidalgo y 1.ª salida</span>
-          </button>
-          <button type="button" data-template="cap3-4" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Capítulos III y IV
-            <span class="block text-[10px] font-normal opacity-80">Armado caballero</span>
-          </button>
-          <button type="button" data-template="cap7-8" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Capítulos VII y VIII
-            <span class="block text-[10px] font-normal opacity-80">Sancho y los molinos</span>
-          </button>
-          <button type="button" data-template="custom" class="tpl-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Ficha personalizada
-            <span class="block text-[10px] font-normal opacity-80">Pega o escribe tu texto</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- 2. Editor de textos y títulos para ambas caras -->
-      <section class="space-y-3 pt-3 border-t border-slate-200">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">2. Textos de la ficha</h2>
-          <button id="btn-convert-quotes" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 shadow-xs transition cursor-pointer" title="Convierte comillas rectas o angulares en comillas inglesas tipográficas">
-            Convertir comillas a “ ”
-          </button>
-        </div>
-
-        <!-- Título principal del encabezado -->
-        <div>
-          <label for="input-main-title" class="block text-[11px] font-bold text-slate-700 mb-1">Título principal (encabezado)</label>
-          <input id="input-main-title" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/20">
-        </div>
-
-        <!-- Cara 1 -->
-        <div class="space-y-1.5 bg-white p-2.5 rounded-xl border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between gap-2">
-            <label for="input-text-1" class="text-xs font-extrabold text-slate-800">Cara 1 (Página 1)</label>
-            <span id="counter-p1" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 tabular-nums">0 / 0 renglones</span>
-          </div>
-          <input id="input-sub-1" type="text" placeholder="Subtítulo Cara 1 (ej. Capítulo I · Primera parte)" class="w-full px-2 py-1 rounded-md border border-slate-200 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-slate-500">
-          <textarea id="input-text-1" rows="5" placeholder="Escribe o pega aquí el texto para la primera cara..." class="w-full p-2 rounded-lg border border-slate-300 text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20 resize-y"></textarea>
-        </div>
-
-        <!-- Cara 2 -->
-        <div class="space-y-1.5 bg-white p-2.5 rounded-xl border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between gap-2">
-            <label for="input-text-2" class="text-xs font-extrabold text-slate-800">Cara 2 (Página 2)</label>
-            <span id="counter-p2" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 tabular-nums">0 / 0 renglones</span>
-          </div>
-          <input id="input-sub-2" type="text" placeholder="Cabecera Cara 2 (ej. Capítulo II · Primera parte)" class="w-full px-2 py-1 rounded-md border border-slate-200 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-slate-500">
-          <textarea id="input-text-2" rows="5" placeholder="Escribe o pega aquí el texto para la segunda cara..." class="w-full p-2 rounded-lg border border-slate-300 text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20 resize-y"></textarea>
-        </div>
-      </section>
-
-      <!-- 3. Selector de dibujo para colorear -->
-      <section class="space-y-2.5 pt-3 border-t border-slate-200">
-        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">3. Dibujo para colorear (Cara 1)</h2>
-        <div class="grid grid-cols-2 gap-2" id="art-buttons">
-          <button type="button" data-art="quijote-molino" class="art-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Don Quijote
-            <span class="block text-[10px] font-normal opacity-80">Con lanza y molino</span>
-          </button>
-          <button type="button" data-art="molinos" class="art-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Molinos de viento
-            <span class="block text-[10px] font-normal opacity-80">Paisaje manchego</span>
-          </button>
-          <button type="button" data-art="yelmo-libros" class="art-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Yelmo y libros
-            <span class="block text-[10px] font-normal opacity-80">Escudo y pluma</span>
-          </button>
-          <button type="button" data-art="ninguno" class="art-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer">
-            Sin dibujo
-            <span class="block text-[10px] font-normal opacity-80">Más pautas en Cara 1</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- 4. Calibración de tipografía y doble pauta -->
-      <section class="space-y-3 pt-3 border-t border-slate-200">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">4. Tipografía y doble pauta</h2>
-          <button id="btn-reset" type="button" class="text-[11px] font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer">
-            Restablecer
-          </button>
-        </div>
-
-        <!-- Control Tamaño de letra (permite bajar hasta 10 pt) -->
-        <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <label for="ctrl-size" class="font-bold text-slate-700">Tamaño de letra</label>
-            <span id="val-size" class="font-extrabold text-slate-900 tabular-nums">19.5 pt</span>
-          </div>
-          <input id="ctrl-size" type="range" min="10" max="23" step="0.5" value="19.5" class="w-full">
-          <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
-            <span>10 pt</span>
-            <span>16.5 pt</span>
-            <span>23 pt</span>
-          </div>
-        </div>
-
-        <!-- Control Tracking (espaciado entre letras) -->
-        <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <label for="ctrl-tracking" class="font-bold text-slate-700">Tracking (espaciado)</label>
-            <span id="val-tracking" class="font-extrabold text-slate-900 tabular-nums">1.1 px</span>
-          </div>
-          <input id="ctrl-tracking" type="range" min="0.4" max="2.4" step="0.1" value="1.1" class="w-full">
-        </div>
-
-        <!-- Control Altura de doble pauta (x-height) -->
-        <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <label for="ctrl-xheight" class="font-bold text-slate-700">Altura pauta (minúsculas)</label>
-            <span id="val-xheight" class="font-extrabold text-slate-900 tabular-nums">100%</span>
-          </div>
-          <input id="ctrl-xheight" type="range" min="70" max="180" step="1" value="100" class="w-full">
-          <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
-            <span>70%</span>
-            <span>100%</span>
-            <span>180%</span>
-          </div>
-        </div>
-      </section>
-    </aside>
-
-    <!-- CONTENEDOR PRINCIPAL DE LAS 2 CARAS A4 EXACTAS -->
-    <main class="sheets-stage">
-
-      <!-- Etiqueta visual pantalla Cara 1 -->
-      <div class="sheet-label no-print">
-        <span id="label-cara-1">Cara 1 (Página 1 de 2) — Capítulo I</span>
-        <span>Formato A4 exacto · 210 × 297 mm</span>
-      </div>
-
-      <!-- =========================================================
-           CARA 1 (PÁGINA 1): ENCABEZADO + DIBUJO + TEXTO CARA 1
-           ========================================================= -->
-      <section class="a4-sheet" id="page-1" aria-label="Cara 1">
-        <header class="header-cara1" id="header-cara1">
-          <div class="header-left">
-            <div>
-              <p class="header-kicker">Taller de caligrafía · Lengua Castellana · 6.º de Primaria</p>
-              <h1 class="header-title" id="preview-main-title">DON QUIJOTE DE LA MANCHA</h1>
-              <p class="header-subtitle" id="preview-sub-1">Capítulo I (Primera parte) · Adaptación al castellano actual</p>
-            </div>
-
-            <div class="student-grid">
-              <div class="field-row">
-                <div class="field-item">
-                  <span class="field-label">Nombre y apellidos:</span>
-                  <span class="field-line"></span>
-                </div>
-              </div>
-              <div class="field-row">
-                <div class="field-item" style="flex: 1.15;">
-                  <span class="field-label">Fecha:</span>
-                  <span class="field-line"></span>
-                </div>
-                <div class="field-item" style="flex: 0.85;">
-                  <span class="field-label">Grupo:</span>
-                  <span class="field-line"></span>
-                </div>
-              </div>
-            </div>
-
-            <p class="header-instruction">
-              <strong>Consigna:</strong> copia cada renglón debajo del modelo cuidando el trazo de cada letra. Ajusta las minúsculas a la doble pauta y deja sobresalir mayúsculas, tildes y astas.
-            </p>
-          </div>
-
-          <!-- Marco derecho con ilustración vectorial SVG para colorear -->
-          <figure class="header-right" style="margin: 0;" id="header-art-frame">
-            <div id="art-slot" class="w-full flex justify-center"></div>
-            <figcaption class="coloring-caption" id="art-caption">Colorea a don Quijote</figcaption>
-          </figure>
-        </header>
-
-        <!-- Bloque SVG de dobles pautas de caligrafía (Cara 1) -->
-        <div class="pauta-container" id="pauta-box-1">
-          <svg id="svg-page-1" class="pauta-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Renglones de caligrafía de la Cara 1"></svg>
-        </div>
-
-        <!-- Pie de página Cara 1 -->
-        <footer class="sheet-footer">
-          <span id="footer-left-1">Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía — 6.º de Primaria</span>
-          <span id="footer-right-1">Página 1 de 2 · Cara 1</span>
-        </footer>
-      </section>
-
-      <!-- Etiqueta visual pantalla Cara 2 -->
-      <div class="sheet-label no-print">
-        <span id="label-cara-2">Cara 2 (Página 2 de 2) — Capítulo II</span>
-        <span>Formato A4 exacto · 210 × 297 mm</span>
-      </div>
-
-      <!-- =========================================================
-           CARA 2 (PÁGINA 2): CABECERA COMPACTA + TEXTO CARA 2
-           ========================================================= -->
-      <section class="a4-sheet" id="page-2" aria-label="Cara 2">
-        <header class="header-cara2">
-          <h2 class="header-cara2-title" id="preview-sub-2">DON QUIJOTE DE LA MANCHA · Capítulo II (Primera parte)</h2>
-          <span class="header-cara2-meta">Caligrafía · 6.º de Primaria</span>
-        </header>
-
-        <!-- Bloque SVG de dobles pautas de caligrafía (Cara 2) -->
-        <div class="pauta-container" id="pauta-box-2">
-          <svg id="svg-page-2" class="pauta-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Renglones de caligrafía de la Cara 2"></svg>
-        </div>
-
-        <!-- Pie de página Cara 2 -->
-        <footer class="sheet-footer">
-          <span id="footer-left-2">Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía — 6.º de Primaria</span>
-          <span id="footer-right-2">Página 2 de 2 · Cara 2</span>
-        </footer>
-      </section>
-
-    </main>
   </div>
 
   <script>
     /**
-     * Motor completo de la ficha de caligrafía A4 a doble cara:
-     * - Tipografía real de Google Fonts: "Shadows Into Light Two" (verificada antes de medir y exportar).
-     * - Doble pauta SVG sin sombreado, ajustada al cuerpo real de minúsculas (x-height) y línea base alfabética.
-     * - Rango de tamaño de tipografía de 10 pt a 23 pt con adaptación limpia de la pauta y paginación.
-     * - 3 plantillas literarias de Don Quijote en castellano actual (comillas inglesas “ ”) + modo personalizado.
-     * - 3 dibujos vectoriales en blanco y negro para colorear + opción sin dibujo.
-     * - Generador real de PDF A4 a doble cara mediante jsPDF a 254 DPI (2100 x 2970 px por hoja).
+     * Generador de Fichas de Caligrafía A4 (Doble Cara) — Don Quijote de la Mancha (6.º de Primaria)
+     * - Layout de escritorio optimizado: vista previa a la izquierda + menú de edición fijo a la derecha.
+     * - Tipografía real "Shadows Into Light Two" de Google Fonts con medición real de x-height por píxeles.
+     * - Motor nativo de exportación a PDF 1.4 binario en JS puro a 254 DPI (sin dependencias externas).
      */
     (function () {
       'use strict';
 
       const SVG_NS = 'http://www.w3.org/2000/svg';
-      const FONT_FAMILY = '"Shadows Into Light Two", cursive';
-      const MM_TO_PX = 96 / 25.4; // Equivalencia estándar CSS (96 DPI)
-      const USABLE_WIDTH_MM = 190;
-      const USABLE_WIDTH_PX = USABLE_WIDTH_MM * MM_TO_PX; // ~718.11 px
+      const FONTS = {
+        'shadows': {
+          id: 'shadows',
+          label: 'Shadows Into Light Two',
+          cssFamily: '"Shadows Into Light Two", cursive',
+          googleName: 'Shadows Into Light Two'
+        },
+        'playwrite-es': {
+          id: 'playwrite-es',
+          label: 'Playwrite España',
+          cssFamily: '"Playwrite ES", cursive',
+          googleName: 'Playwrite ES'
+        }
+      };
+
+      function getActiveFont() {
+        return FONTS[state.fontId] || FONTS['shadows'];
+      }
+
+      // Dimensiones A4 exactas a 96 DPI (210mm x 297mm)
+      const A4_W_PX = 793.7;
+      const A4_H_PX = 1122.5;
+      const PAD_X_PX = 42; // ~11.1 mm por lado
+      const USABLE_WIDTH_PX = A4_W_PX - PAD_X_PX * 2; // 709.7 px
 
       // =========================================================================
-      // PLANTILLAS DE DON QUIJOTE (REDACCIÓN ORIGINAL EN CASTELLANO ACTUAL, “ ”)
-      // Textos suficientemente amplios para llenar ambas caras incluso a 10 pt.
+      // PLANTILLAS DE DON QUIJOTE (CASTELLANO ACTUAL, COMILLAS INGLESAS “ ”)
       // =========================================================================
       const TEMPLATES = {
         'cap1-2': {
-          label1: 'Cara 1 (Página 1 de 2) — Capítulo I',
-          label2: 'Cara 2 (Página 2 de 2) — Capítulo II',
-          mainTitle: 'DON QUIJOTE DE LA MANCHA',
+          label1: 'Cara 1 · Anverso A4 (Capítulo I)',
+          label2: 'Cara 2 · Reverso A4 (Capítulo II)',
+          mainTitle: 'TALLER DE CALIGRAFÍA · DON QUIJOTE DE LA MANCHA',
+          kicker: '6.º de Educación Primaria',
           sub1: 'Capítulo I (Primera parte) · Adaptación al castellano actual',
           sub2: 'DON QUIJOTE DE LA MANCHA · Capítulo II (Primera parte)',
           art: 'quijote-molino',
@@ -692,40 +876,43 @@
             'Concluidos todos aquellos preparativos, el flamante caballero no quiso aplazar ni un solo día el inicio de su misión, convencido de que el mundo aguardaba con urgencia su auxilio para reparar ofensas, corregir abusos, amparar a los inocentes y restablecer la justicia. Sin despedirse de su sobrina ni del ama y sin que vecino alguno sospechara su partida, una madrugada antes de despuntar el sol —en una de las jornadas más ardientes del mes de julio— se vistió con toda la armadura, montó sobre “Rocinante”, se ajustó la celada de cartón, embrazó su adarga, empuñó la lanza y salió al campo abierto por el portón trasero del corral. Avanzaba rebosante de orgullo y satisfacción al comprobar con cuánta naturalidad comenzaba su carrera heroica. Sin embargo, apenas pisó la llanura, lo asaltó una duda tan inquietante que estuvo a punto de detener la expedición: cayó en la cuenta de que aún no había sido armado caballero y, según las reglas de sus libros, no le correspondía enfrentarse en duelo a ningún otro caballero ni lucir insignias en el escudo. Pero su determinación pudo más que el obstáculo y resolvió pedirle aquella ceremonia al primer hombre que encontrara por la ruta, recordando que muchos héroes antiguos habían procedido de igual modo. Tranquilizado por ese propósito, aflojó las riendas y dejó que el caballo eligiera el sendero, persuadido de que el azar era el guía natural de las grandes aventuras. Mientras cabalgaba bajo el sol abrasador, hablaba consigo mismo en voz alta imaginando a los sabios cronistas que narrarían sus gestas: “Dichosa época aquella en que saldrán a la luz mis célebres hazañas, dignas de grabarse en bronce y tallarse en mármol para ejemplo de los siglos venideros”. Recorrió leguas y leguas durante toda la jornada sin hallar combate ni suceso extraordinario, lo que empezó a impacientarlo. Al caer la tarde, tanto el jinete como su montura se sentían agotados y hambrientos; ojeando el horizonte en busca de algún refugio o cabaña de pastores donde descansar, distinguió a cierta distancia una modesta posada junto al camino. A su imaginación febril aquel edificio le pareció una fortaleza majestuosa con cuatro torres coronadas de plata, puente levadizo y foso profundo. Al acercarse, un porquero que reunía su rebaño hizo sonar un cuerno, señal que don Quijote interpretó como el aviso de un vigía anunciando su llegada desde las almenas. Dos jóvenes que conversaban a la puerta se sobresaltaron ante aquella estampa insólita, pero salió a recibirlo el posadero, hombre corpulento y sosegado, que contuvo la risa por prudencia y le ofreció hospitalidad: “Señor caballero, si busca alojamiento, salvo cama porque aquí no nos queda ninguna, hallará todo lo necesario”. Don Quijote respondió con solemnidad: “Para mí, buen alcaide, cualquier lugar basta, pues mi descanso es combatir”.'
         },
         'cap3-4': {
-          label1: 'Cara 1 (Página 1 de 2) — Capítulo III',
-          label2: 'Cara 2 (Página 2 de 2) — Capítulo IV',
-          mainTitle: 'DON QUIJOTE DE LA MANCHA',
+          label1: 'Cara 1 · Anverso A4 (Capítulo III)',
+          label2: 'Cara 2 · Reverso A4 (Capítulo IV)',
+          mainTitle: 'TALLER DE CALIGRAFÍA · DON QUIJOTE DE LA MANCHA',
+          kicker: '6.º de Educación Primaria',
           sub1: 'Capítulo III (Primera parte) · La vela de las armas en la venta',
           sub2: 'DON QUIJOTE DE LA MANCHA · Capítulo IV (Primera parte)',
           art: 'yelmo-libros',
           text1:
-            'Apenas concluyó su modesta cena en la posada, don Quijote apartó al ventero a un rincón de la caballeriza, se arrodilló ante él con enorme gravedad y le suplicó un favor indispensable antes de proseguir su camino. Le pidió que aquella misma noche le permitiera velar sus armas en la capilla de la fortaleza para ser armado caballero al despuntar el alba. El dueño de la venta, hombre astuto y acostumbrado a tratar con viajeros excéntricos, comprendió en seguida que su huésped había perdido la razón y decidió seguirle la corriente para pasar un rato entretenido sin provocar conflictos. Le respondió que su solicitud era muy honrosa, que en su juventud él también había recorrido el mundo en busca de aventuras y que, como la capilla del castillo se hallaba en obras, podía velar las armas en el patio principal junto al pozo. Le preguntó además si llevaba dinero y camisas limpias, pues todo buen caballero debía ir provisto de caudales y ungüentos para curar sus heridas. Don Quijote admitió que no había leído nada semejante en sus historias, pero prometió obedecer aquel consejo en cuanto regresara a su hogar. Llegada la noche, colocó sus piezas sobre el brocal de piedra junto al abrevadero, tomó su lanza y comenzó a pasear con paso solemne bajo la claridad de la luna. Poco después acudió un arriero con intención de dar agua a sus mulas y quiso apartar la armadura para acercar los animales. Don Quijote alzó la mirada al cielo, invocó a su amada “Dulcinea del Toboso” y le ordenó con voz tronante: “Quienquiera que seas, atrevido caballero, no toques estas armas si no deseas pagar tu osadía”. Como el arriero hizo caso omiso y arrojó las piezas al suelo, el hidalgo le asestó un golpe con la lanza que lo dejó tendido en tierra. Algo parecido ocurrió con un segundo viajero que llegó sin conocer lo sucedido, provocando un alboroto general cuando los compañeros de los heridos comenzaron a lanzar piedras desde la distancia. El ventero intervino gritando que aquel hombre no estaba en su sano juicio y decidió abreviar la ceremonia para despedirlo cuanto antes. Trajo el libro donde anotaba las cuentas de la paja y la cebada, llamó a las dos muchachas y a un niño que sostenía una vela, y fingió recitar graves oraciones mientras daba a don Quijote un ligero golpe en el hombro y un espaldarazo con su propia espada. Al terminar, las jóvenes le ciñeron la espada y le calzaron la espuela, y el nuevo caballero salió de allí convencido de haber recibido la más alta investidura.',
+            'Apenas concluyó su modesta cena en la posada, don Quijote apartó al ventero a un rincón de la caballeriza, se arrodilló ante él con enorme gravedad y le suplicó un favor indispensable antes de proseguir su camino. Le pidió que aquella misma noche le permitiera velar sus armas en la capilla de la fortaleza para ser armado caballero al despuntar el alba. El dueño de la venta, hombre astuto y acostumbrado a tratar con viajeros excéntricos, comprendió en seguida que su huésped había perdido la razón y decidió seguirle la corriente para pasar un rato entretenido sin provocar conflictos. Le respondió que su solicitud era muy honrosa, que en su juventud él también había recorrido el mundo en busca de aventuras y que, como la capilla del castillo se hallaba en obras, podía velar las armas en el patio principal junto al pozo. Le preguntó además si llevaba dinero y camisas limpias, pues todo buen caballero debía ir provisto de caudales y ungüentos para curar sus heridas. Don Quijote admitió que no había leído nada semejante en sus historias, pero prometió obedecer aquel consejo en cuanto regresara a su hogar. Llegada la noche, colocó sus piezas sobre el brocal de piedra junto al abrevadero, tomó su lanza y comenzó a pasear con paso solemne bajo la claridad de la luna. Poco después acudió un arriero con intención de dar agua a sus mulas y quiso apartar la armadura para acercar los animales. Don Quijote alzó la mirada al cielo, invocó a su amada “Dulcinea del Toboso” y le ordenó con voz tronante: “Quienquiera que seas, atrevido caballero, no toques estas armas si no deseas pagar tu osadía”. Como el arriero hizo caso omiso y arrojó las piezas al suelo, el hidalgo le asestó un golpe con la lanza que lo dejó tendido en tierra. Algo parecido ocurrió con un segundo viajero que llegó sin conocer lo sucedido, provocando un alboroto general cuando los compañeros de los heridos comenzaron a lanzar piedras desde la distancia. El ventero intervino gritando que aquel hombre no estaba en su sano juicio y decidió abreviar la ceremonia para despedirlo cuanto antes. Trajo el libro donde anotaba las cuentas de la paja y la cebada, llamó a las dos muchachas y a un niño que sostenía una vela, y fingió recitar graves oraciones mientras daba a don Quijote un ligero golpe en el hombro y un espaldarazo con su propia espada.',
           text2:
-            'Rayaba el alba cuando don Quijote abandonó la posada tan jubiloso por verse ya armado caballero que apenas cabía en sí de contento. Recordando las advertencias del ventero sobre la necesidad de llevar dinero, ropa limpia y un escudero fiel, decidió volver momentáneamente hacia su pueblo para proveerse de todo ello y proponer el cargo a un vecino labrador, hombre honrado y padre de familia. Con esa intención orientó a “Rocinante” hacia el camino de regreso, y el animal, adivinando la cercanía de su establo, trotó con brío inusitado. No había avanzado gran trecho cuando escuchó unos lamentos desgarradores procedentes de la espesura de un bosque cercano. Al instante dio gracias al cielo por brindarle la oportunidad de cumplir con su deber: “Aquellas voces parecen de alguien en apuros que reclama el socorro de mi brazo”. Espoleó a su caballo, se adentró entre las encinas y encontró a un muchacho de unos quince años atado a un tronco mientras un labrador robusto lo golpeaba con una correa por haber extraviado varias ovejas. Indignado, don Quijote exigió al hombre que tomara su lanza para combatir en igualdad de condiciones: “Descortés caballero, es cobardía maltratar a quien no puede defenderse”. Temeroso de aquel extraño armado de pies a cabeza, el labrador Juan Haldudo prometió desatar al joven Andrés y saldar de inmediato el salario que le debía. El muchacho advirtió que su amo faltaría a su palabra en cuanto el caballero se marchara, pero don Quijote confió en el juramento solemne de aquel hombre, dio por zanjado el agravio y se alejó ufano por el sendero, sin sospechar que el castigo se reanudaría apenas se perdiera de vista. Más adelante, en un cruce de caminos, divisó una comitiva de mercaderes toledanos que viajaban hacia Murcia resguardados del sol bajo quitasoles y acompañados por sus criados. Creyendo hallar una ocasión magnífica para ensalzar a su dama, se plantó en mitad de la calzada con la lanza en ristre y les ordenó detenerse: “Todo el mundo se detenga si no confiesa que no existe en toda la tierra doncella más hermosa que la emperatriz de la Mancha, la sin par Dulcinea del Toboso”. Uno de los mercaderes, con tono burlón, le pidió ver al menos un retrato suyo para poder juzgar sin faltar a la verdad. Enfurecido por aquella petición, don Quijote arremetió contra ellos, pero “Rocinante” tropezó a mitad de la carrera y ambos rodaron pesadamente por el polvo sin poder levantarse por el peso de la armadura.'
+            'Rayaba el alba cuando don Quijote abandonó la posada tan jubiloso por verse ya armado caballero que apenas cabía en sí de contento. Recordando las advertencias del ventero sobre la necesidad de llevar dinero, ropa limpia y un escudero fiel, decidió volver momentáneamente hacia su pueblo para proveerse de todo ello y proponer el cargo a un vecino labrador, hombre honrado y padre de familia. Con esa intención orientó a “Rocinante” hacia el camino de regreso, y el animal, adivinando la cercanía de su establo, trotó con brío inusitado. No había avanzado gran trecho cuando escuchó unos lamentos desgarradores procedentes de la espesura de un bosque cercano. Al instante dio gracias al cielo por brindarle la oportunidad de cumplir con su deber: “Aquellas voces parecen de alguien en apuros que reclama el socorro de mi brazo”. Espoleó a su caballo, se adentró entre las encinas y encontró a un muchacho de unos quince años atado a un tronco mientras un labrador robusto lo golpeaba con una correa por haber extraviado varias ovejas. Indignado, don Quijote exigió al hombre que tomara su lanza para combatir en igualdad de condiciones: “Descortés caballero, es cobardía maltratar a quien no puede defenderse”. Temeroso de aquel extraño armado de pies a cabeza, el labrador Juan Haldudo prometió desatar al joven Andrés y saldar de inmediato el salario que le debía. El muchacho advirtió que su amo faltaría a su palabra en cuanto el caballero se marchara, pero don Quijote confió en el juramento solemne de aquel hombre, dio por zanjado el agravio y se alejó ufano por el sendero, sin sospechar que el castigo se reanudaría apenas se perdiera de vista. Más adelante, en un cruce de caminos, divisó una comitiva de mercaderes toledanos que viajaban hacia Murcia resguardados del sol bajo quitasoles y acompañados por sus criados. Creyendo hallar una ocasión magnífica para ensalzar a su dama, se plantó en mitad de la calzada con la lanza en ristre y les ordenó detenerse: “Todo el mundo se detenga si no confiesa que no existe en toda la tierra doncella más hermosa que la emperatriz de la Mancha, la sin par Dulcinea del Toboso”. Uno de los mercaderes, con tono burlón, le pidió ver al menos un retrato suyo para poder juzgar sin faltar a la verdad.'
         },
         'cap7-8': {
-          label1: 'Cara 1 (Página 1 de 2) — Capítulo VII',
-          label2: 'Cara 2 (Página 2 de 2) — Capítulo VIII',
-          mainTitle: 'DON QUIJOTE DE LA MANCHA',
+          label1: 'Cara 1 · Anverso A4 (Capítulo VII)',
+          label2: 'Cara 2 · Reverso A4 (Capítulo VIII)',
+          mainTitle: 'TALLER DE CALIGRAFÍA · DON QUIJOTE DE LA MANCHA',
+          kicker: '6.º de Educación Primaria',
           sub1: 'Capítulo VII (Primera parte) · La segunda salida con Sancho Panza',
           sub2: 'DON QUIJOTE DE LA MANCHA · Capítulo VIII (Primera parte)',
           art: 'molinos',
           text1:
-            'Tras regresar maltrecho de su primera aventura, don Quijote permaneció quince días descansando tranquilamente en su casa, sin dar señales de querer retomar sus antiguos desvaríos. Durante ese tiempo conversó amigablemente con el cura y el barbero acerca de lo necesarios que eran los caballeros andantes para el bien del reino, mientras en secreto preparaba su segunda salida con mayor cuidado que la anterior. Recordando que le convenía contar con un acompañante fiel, se acercó a un vecino labrador llamado Sancho Panza, hombre sencillo, bondadoso y de pocas letras, pero muy inclinado a creer promesas extraordinarias. Tanto insistió el hidalgo en describirle glorias, reinos lejanos y fortunas inesperadas que logró persuadirlo para dejar atrás a su esposa y a sus hijos y acompañarlo como escudero. Le aseguró que en cualquier recodo del camino podía surgir una contienda cuya recompensa fuese el gobierno de una ínsula entera, y que en tal caso él mismo lo nombraría gobernador sin dudarlo un instante. Seducido por aquella esperanza, Sancho aceptó el trato y preparó sus alforjas con provisiones, además de una bota de vino, preguntando si podía acudir montado en su borrico, ya que no tenía costumbre de caminar largas distancias a pie. Don Quijote dudó un momento al recordar que en sus libros los escuderos no solían montar en asnos, pero finalmente consintió con la idea de proporcionarle un caballo mejor en cuanto venciera al primer caballero descortés que hallaran en la ruta. Mientras tanto, el hidalgo reunió dinero vendiendo algunas pertenencias, empeñando otras y logrando así una bolsa bien surtida para el viaje; consiguió también una rodela prestada de un amigo y recompuso su casco roto lo mejor que supo. Acordaron el día y la hora exacta para partir sin levantar sospechas, y una noche oscura salieron silenciosamente del pueblo sin despedirse de nadie. Cabalgaron con tanta prisa que al amanecer se encontraban ya seguros lejos de cualquier perseguidor. Sancho avanzaba cómodamente sobre su jumento, pensando ya en los beneficios de su futura ínsula, y le pidió a su señor que no olvidara la promesa hecha: “Mire vuestra merced, señor caballero, que no se le olvide aquello de la ínsula, que yo sabré gobernarla por grande que sea”. Don Quijote le respondió con serenidad que aquella costumbre era tan antigua como la propia caballería y que tal vez antes de una semana ya estaría administrando algún territorio lejano.',
+            'Tras regresar maltrecho de su primera aventura, don Quijote permaneció quince días descansando tranquilamente en su casa, sin dar señales de querer retomar sus antiguos desvaríos. Durante ese tiempo conversó amigablemente con el cura y el barbero acerca de lo necesarios que eran los caballeros andantes para el bien del reino, mientras en secreto preparaba su segunda salida con mayor cuidado que la anterior. Recordando que le convenía contar con un acompañante fiel, se acercó a un vecino labrador llamado Sancho Panza, hombre sencillo, bondadoso y de pocas letras, pero muy inclinado a creer promesas extraordinarias. Tanto insistió el hidalgo en describirle glorias, reinos lejanos y fortunas inesperadas que logró persuadirlo para dejar atrás a su esposa y a sus hijos y acompañarlo como escudero. Le aseguró que en cualquier recodo del camino podía surgir una contienda cuya recompensa fuese el gobierno de una ínsula entera, y que en tal caso él mismo lo nombraría gobernador sin dudarlo un instante. Seducido por aquella esperanza, Sancho aceptó el trato y preparó sus alforjas con provisiones, además de una bota de vino, preguntando si podía acudir montado en su borrico, ya que no tenía costumbre de caminar largas distancias a pie. Don Quijote dudó un momento al recordar que en sus libros los escuderos no solían montar en asnos, pero finalmente consintió con la idea de proporcionarle un caballo mejor en cuanto venciera al primer caballero descortés que hallaran en la ruta. Mientras tanto, el hidalgo reunió dinero vendiendo algunas pertenencias, empeñando otras y logrando así una bolsa bien surtida para el viaje; consiguió también una rodela prestada de un amigo y recompuso su casco roto lo mejor que supo. Acordaron el día y la hora exacta para partir sin levantar sospechas, y una noche oscura salieron silenciosamente del pueblo sin despedirse de nadie. Cabalgaron con tanta prisa que al amanecer se encontraban ya seguros lejos de cualquier perseguidor. Sancho avanzaba cómodamente sobre su jumento, pensando ya en los beneficios de su futura ínsula, y le pidió a su señor que no olvidara la promesa hecha: “Mire vuestra merced, señor caballero, que no se le olvide aquello de la ínsula, que yo sabré gobernarla por grande que sea”.',
           text2:
-            'Al doblar una loma del campo de Montiel descubrieron treinta o cuarenta molinos de viento que se alzaban sobre la llanura manchega. En cuanto don Quijote los divisó, se volvió emocionado hacia su escudero y le dijo: “La fortuna guía nuestras cosas mejor de lo que hubiéramos deseado, amigo Sancho Panza; mira allí dónde se descubren treinta o más gigantes descomunales con los que pienso trabar batalla y arrebatarles a todos la vida”. Añadió con ardor que con los despojos de aquella victoria comenzarían a enriquecerse, pues resultaba una lucha noble y provechosa apartar de la tierra tan perversa raza. Asombrado, Sancho se detuvo a mirar el horizonte y le preguntó de qué gigantes hablaba. “Aquellos que ves allá”, señaló su amo, “de brazos larguísimos que algunos suelen tener de casi dos leguas”. El escudero trató de disuadirlo con sentido común: “Fíjese bien vuestra merced, que lo que allí aparece no son gigantes, sino molinos de viento, y lo que parecen brazos son las aspas que, movidas por el aire, hacen girar la piedra del molino”. Don Quijote replicó con firmeza que se notaba su poca experiencia en materia de aventuras, le aconsejó apartarse a rezar si sentía temor y espoleó a “Rocinante” sin escuchar las advertencias que su compañero le gritaba detrás. Al tiempo que galopaba hacia ellos, se levantó una brisa fresca que comenzó a mover las grandes aspas de madera. Al verlo, el caballero alzó la voz desafiante: “Aunque mováis más brazos que los del gigante Briareo, habéis de pagarlo”. Encomendándose de todo corazón a su señora “Dulcinea del Toboso”, bien cubierto con su escudo y con la lanza firmemente apoyada en el ristre, embistió a todo galope contra el primer molino que tuvo delante. Clavó la punta de la lanza en el aspa en el preciso instante en que el viento arreciaba con fuerza; la madera giró con tal ímpetu que partió la lanza en pedazos y levantó por los aires al caballo y al caballero, haciéndolos rodar maltrechos por el llano. Sancho acudió corriendo sobre su asno a socorrerlo y lo encontró tendido sin poder moverse por el golpe recibido: “¡Válgame Dios! ¿No le avisé yo que mirara bien lo que hacía, que no eran sino molinos de viento?”. Sin perder la compostura, don Quijote atribuyó lo ocurrido a las artes del sabio Frestón, convencido de que aquel encantador había transformado los gigantes en molinos para privarlo de la gloria de su triunfo.'
+            'Al doblar una loma del campo de Montiel descubrieron treinta o cuarenta molinos de viento que se alzaban sobre la llanura manchega. En cuanto don Quijote los divisó, se volvió emocionado hacia su escudero y le dijo: “La fortuna guía nuestras cosas mejor de lo que hubiéramos deseado, amigo Sancho Panza; mira allí dónde se descubren treinta o más gigantes descomunales con los que pienso trabar batalla y arrebatarles a todos la vida”. Añadió con ardor que con los despojos de aquella victoria comenzarían a enriquecerse, pues resultaba una lucha noble y provechosa apartar de la tierra tan perversa raza. Asombrado, Sancho se detuvo a mirar el horizonte y le preguntó de qué gigantes hablaba. “Aquellos que ves allá”, señaló su amo, “de brazos larguísimos que algunos suelen tener de casi dos leguas”. El escudero trató de disuadirlo con sentido común: “Fíjese bien vuestra merced, que lo que allí aparece no son gigantes, sino molinos de viento, y lo que parecen brazos son las aspas que, movidas por el aire, hacen girar la piedra del molino”. Don Quijote replicó con firmeza que se notaba su poca experiencia en materia de aventuras, le aconsejó apartarse a rezar si sentía temor y espoleó a “Rocinante” sin escuchar las advertencias que su compañero le gritaba detrás. Al tiempo que galopaba hacia ellos, se levantó una brisa fresca que comenzó a mover las grandes aspas de madera. Al verlo, el caballero alzó la voz desafiante: “Aunque mováis más brazos que los del gigante Briareo, habéis de pagarlo”. Encomendándose de todo corazón a su señora “Dulcinea del Toboso”, bien cubierto con su escudo y con la lanza firmemente apoyada en el ristre, embistió a todo galope contra el primer molino que tuvo delante. Clavó la punta de la lanza en el aspa en el preciso instante en que el viento arreciaba con fuerza; la madera giró con tal ímpetu que partió la lanza en pedazos y levantó por los aires al caballo y al caballero, haciéndolos rodar maltrechos por el llano. Sancho acudió corriendo sobre su asno a socorrerlo y lo encontró tendido sin poder moverse por el golpe recibido: “¡Válgame Dios! ¿No le avisé yo que mirara bien lo que hacía, que no eran sino molinos de viento?”.'
         },
         'custom': {
-          label1: 'Cara 1 (Página 1 de 2) — Texto personalizado',
-          label2: 'Cara 2 (Página 2 de 2) — Texto personalizado',
-          mainTitle: 'TALLER DE CALIGRAFÍA',
+          label1: 'Cara 1 · Anverso A4 (Personalizada)',
+          label2: 'Cara 2 · Reverso A4 (Personalizada)',
+          mainTitle: 'TALLER DE CALIGRAFÍA · FICHA PERSONALIZADA',
+          kicker: '6.º de Educación Primaria',
           sub1: 'Primera cara · Práctica de escritura en doble pauta',
           sub2: 'TALLER DE CALIGRAFÍA · Segunda cara',
           art: 'quijote-molino',
           text1:
             'Escribe o pega aquí el texto que desees trabajar en la primera cara de tu ficha de caligrafía. Puedes usar fragmentos de “Don Quijote de la Mancha”, lecturas de clase, poemas o dictados preparados para 6.º de Primaria. El generador distribuirá automáticamente cada renglón dentro de su doble pauta y dejará una pauta en blanco debajo para que el alumnado copie con precisión.',
           text2:
-            'Escribe o pega aquí el texto correspondiente a la segunda cara. Recuerda que puedes ajustar el tamaño de la letra desde 10 pt hasta 23 pt, regular el espaciado entre caracteres y convertir cualquier comilla recta en comillas inglesas (“ ”) con un solo clic antes de descargar tu PDF listo para imprimir a doble cara.'
+            'Escribe o pega aquí el texto correspondiente a la segunda cara. Recuerda que puedes ajustar el tamaño de la letra desde 10 pt hasta 22 pt, regular el espaciado entre caracteres y convertir cualquier comilla recta en comillas inglesas (“ ”) con un solo clic antes de descargar tu PDF listo para imprimir a doble cara.'
         }
       };
 
@@ -816,7 +1003,6 @@
           svg: `
             <svg class="coloring-svg" viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dibujo en blanco y negro de molinos de viento manchegos para colorear">
               <rect x="0" y="0" width="220" height="180" fill="#ffffff"/>
-              <!-- Sol y nubes -->
               <circle cx="188" cy="28" r="13" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
               <g stroke="#111111" stroke-width="1.35" stroke-linecap="round">
                 <line x1="188" y1="8" x2="188" y2="12"/><line x1="188" y1="44" x2="188" y2="48"/>
@@ -826,11 +1012,9 @@
               </g>
               <path d="M 18 32 C 18 25 27 23 32 27 C 37 20 50 21 53 29 C 59 29 61 38 55 40 L 20 40 C 14 40 13 33 18 32 Z" fill="#ffffff" stroke="#111111" stroke-width="1.4" stroke-linejoin="round"/>
               <path d="M 110 22 C 110 17 118 16 122 19 C 126 14 136 15 138 21 C 143 22 143 28 138 29 L 112 29 C 107 29 107 23 110 22 Z" fill="#ffffff" stroke="#111111" stroke-width="1.35" stroke-linejoin="round"/>
-              <!-- Colinas y sendero -->
               <path d="M 2 144 Q 65 112 135 134 T 218 124 L 218 178 L 2 178 Z" fill="#ffffff" stroke="#111111" stroke-width="1.6" stroke-linejoin="round"/>
               <path d="M 2 158 Q 75 138 145 154 T 218 148" fill="none" stroke="#111111" stroke-width="1.4"/>
               <path d="M 104 178 Q 112 156 124 146 Q 118 158 128 178 Z" fill="#ffffff" stroke="#111111" stroke-width="1.35"/>
-              <!-- Molino lejano izquierda -->
               <g transform="translate(48, 90) scale(0.68)" stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M -18 58 L -13 -6 L 13 -6 L 18 58 Z" fill="#ffffff" stroke-width="2"/>
                 <path d="M -17 -5 L 0 -30 L 17 -5 Z" fill="#ffffff" stroke-width="2"/>
@@ -844,7 +1028,6 @@
                   <circle cx="0" cy="0" r="4.5" fill="#ffffff" stroke-width="2"/>
                 </g>
               </g>
-              <!-- Molino principal central -->
               <g transform="translate(132, 84)" stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M -22 68 L -16 -6 L 16 -6 L 22 68 Z" fill="#ffffff" stroke-width="1.8"/>
                 <path d="M -21 -5 L 0 -36 L 21 -5 Z" fill="#ffffff" stroke-width="1.8"/>
@@ -867,9 +1050,7 @@
           svg: `
             <svg class="coloring-svg" viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dibujo en blanco y negro de yelmo de caballero, escudo, libros de caballerías y pluma para colorear">
               <rect x="0" y="0" width="220" height="180" fill="#ffffff"/>
-              <!-- Base de mesa -->
               <line x1="12" y1="162" x2="208" y2="162" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/>
-              <!-- Escudo heráldico apoyado detrás a la derecha -->
               <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M 118 46 Q 154 36 190 46 L 188 94 C 186 124 170 140 154 150 C 138 140 122 124 120 94 Z" fill="#ffffff" stroke-width="1.9"/>
                 <path d="M 125 52 Q 154 44 183 52 L 181 92 C 179 118 166 132 154 140 C 142 132 129 118 127 92 Z" fill="#ffffff" stroke-width="1.35"/>
@@ -877,34 +1058,25 @@
                 <line x1="127" y1="90" x2="181" y2="90" stroke-width="1.25"/>
                 <polygon points="154,70 159,83 172,83 161,91 165,104 154,96 143,104 147,91 136,83 149,83" fill="#ffffff" stroke-width="1.45"/>
               </g>
-              <!-- Pila de libros de caballerías (izquierda y centro) -->
               <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
-                <!-- Libro inferior -->
                 <rect x="22" y="138" width="108" height="24" rx="3" fill="#ffffff" stroke-width="1.8"/>
                 <path d="M 32 142 L 124 142 M 32 158 L 124 158" stroke-width="1.2"/>
                 <line x1="42" y1="138" x2="42" y2="162" stroke-width="1.5"/>
                 <line x1="50" y1="138" x2="50" y2="162" stroke-width="1.5"/>
                 <line x1="108" y1="138" x2="108" y2="162" stroke-width="1.5"/>
-                <!-- Libro intermedio -->
                 <rect x="30" y="114" width="96" height="24" rx="3" fill="#ffffff" stroke-width="1.8"/>
                 <line x1="46" y1="114" x2="46" y2="138" stroke-width="1.5"/>
                 <line x1="110" y1="114" x2="110" y2="138" stroke-width="1.5"/>
                 <rect x="58" y="121" width="40" height="10" rx="1.5" fill="#ffffff" stroke-width="1.25"/>
-                <!-- Libro abierto o tintero con pluma a la derecha -->
                 <path d="M 150 142 L 176 142 L 180 162 L 146 162 Z" fill="#ffffff" stroke-width="1.7"/>
                 <rect x="155" y="134" width="16" height="8" rx="1.5" fill="#ffffff" stroke-width="1.6"/>
-                <!-- Pluma de escribir saliendo del tintero -->
                 <path d="M 164 134 C 169 112 184 92 204 78 C 199 98 188 116 168 134 Z" fill="#ffffff" stroke-width="1.5"/>
                 <path d="M 164 134 Q 182 106 202 80" fill="none" stroke-width="1.2"/>
               </g>
-              <!-- Yelmo emplumado de caballero encima de los libros -->
               <g stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
-                <!-- Penacho de plumas -->
                 <path d="M 76 46 C 85 20 116 14 132 30 C 120 34 108 33 98 39 C 113 42 124 49 128 59 C 113 58 98 54 85 49 Z" fill="#ffffff" stroke-width="1.65"/>
                 <path d="M 88 38 C 99 31 111 28 122 30" fill="none" stroke-width="1.2"/>
-                <!-- Casco y visera con rejilla -->
                 <path d="M 46 84 C 46 44 108 44 108 84 L 104 114 L 50 114 Z" fill="#ffffff" stroke-width="1.9"/>
-                <!-- Visera articulada -->
                 <path d="M 45 80 Q 77 67 109 80 L 106 104 Q 77 112 48 104 Z" fill="#ffffff" stroke-width="1.75"/>
                 <line x1="60" y1="81" x2="60" y2="101" stroke-width="1.35"/>
                 <line x1="70" y1="78" x2="70" y2="103" stroke-width="1.35"/>
@@ -913,7 +1085,6 @@
                 <line x1="98" y1="82" x2="98" y2="100" stroke-width="1.35"/>
                 <circle cx="51" cy="84" r="2.2" fill="#ffffff" stroke-width="1.3"/>
                 <circle cx="103" cy="84" r="2.2" fill="#ffffff" stroke-width="1.3"/>
-                <!-- Cresta central del yelmo -->
                 <path d="M 74 47 Q 77 60 74 73 M 80 47 Q 83 60 80 73" fill="none" stroke-width="1.25"/>
               </g>
             </svg>
@@ -925,7 +1096,6 @@
         }
       };
 
-      // Palabras funcionales cortas que conviene evitar al cierre abrupto del último renglón
       const DANGLING_END_WORDS = new Set([
         'a', 'al', 'ante', 'bajo', 'con', 'contra', 'de', 'del', 'e', 'el', 'en',
         'entre', 'hacia', 'hasta', 'la', 'las', 'le', 'les', 'lo', 'los', 'mas',
@@ -933,20 +1103,20 @@
         'su', 'sus', 'tan', 'un', 'una', 'unas', 'unos', 'y', 'ya', 'como', 'cuando'
       ]);
 
-      // Parámetros por defecto (tamaño mínimo permitido: 10 pt)
       const MIN_FONT_PT = 10;
-      const MAX_FONT_PT = 23;
+      const MAX_FONT_PT = 22;
       const DEFAULTS = {
-        fontSizePt: 19.5,
-        letterSpacingPx: 1.1,
+        fontSizePt: 15.5,
+        letterSpacingPx: 0.6,
         xHeightPercent: 100
       };
 
-      // Estado activo de la aplicación
       const state = {
+        fontId: 'shadows',
         templateId: 'cap1-2',
         artId: 'quijote-molino',
         mainTitle: TEMPLATES['cap1-2'].mainTitle,
+        kicker: TEMPLATES['cap1-2'].kicker,
         sub1: TEMPLATES['cap1-2'].sub1,
         sub2: TEMPLATES['cap1-2'].sub2,
         text1: TEMPLATES['cap1-2'].text1,
@@ -954,18 +1124,31 @@
         fontSizePt: DEFAULTS.fontSizePt,
         letterSpacingPx: DEFAULTS.letterSpacingPx,
         xHeightPercent: DEFAULTS.xHeightPercent,
+        viewMode: 'fit-page', // 'fit-page' | 'fit-width' | 'parallel' | 'custom'
+        zoom: 0.72,
+        sidebarCollapsed: false,
+        activeTab: 'tab-typo',
         lastPdfUrl: null,
-        lastRenderData: {
-          page1: null,
-          page2: null
-        }
+        lastRenderData: { page1: null, page2: null }
       };
 
       // Referencias DOM
       const els = {
         badge: document.getElementById('font-badge'),
-        summary: document.getElementById('lines-summary'),
         statusBanner: document.getElementById('status-banner'),
+        previewPane: document.getElementById('preview-pane'),
+        sheetsGrid: document.getElementById('sheets-grid'),
+        editorSidebar: document.getElementById('editor-sidebar'),
+        btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
+        iconToggleSidebar: document.getElementById('icon-toggle-sidebar'),
+        viewModeBtns: Array.from(document.querySelectorAll('.view-mode-btn')),
+        btnZoomOut: document.getElementById('btn-zoom-out'),
+        btnZoomIn: document.getElementById('btn-zoom-in'),
+        zoomReadout: document.getElementById('zoom-readout'),
+        zoomBox1: document.getElementById('zoom-box-1'),
+        zoomBox2: document.getElementById('zoom-box-2'),
+        page1: document.getElementById('page-1'),
+        page2: document.getElementById('page-2'),
         btnDownloadPdf: document.getElementById('btn-download-pdf'),
         btnPdfLabel: document.getElementById('btn-pdf-label'),
         fallbackPdfLink: document.getElementById('fallback-pdf-link'),
@@ -973,15 +1156,21 @@
         btnPrint: document.getElementById('btn-print'),
         btnReset: document.getElementById('btn-reset'),
         btnConvertQuotes: document.getElementById('btn-convert-quotes'),
+        tabBtns: Array.from(document.querySelectorAll('.sidebar-tab-btn')),
+        tabPanels: Array.from(document.querySelectorAll('.tab-panel')),
+        fontButtons: Array.from(document.querySelectorAll('.font-btn')),
         tplButtons: Array.from(document.querySelectorAll('.tpl-btn')),
         artButtons: Array.from(document.querySelectorAll('.art-btn')),
         inputMainTitle: document.getElementById('input-main-title'),
+        inputKicker: document.getElementById('input-kicker'),
         inputSub1: document.getElementById('input-sub-1'),
         inputSub2: document.getElementById('input-sub-2'),
         inputText1: document.getElementById('input-text-1'),
         inputText2: document.getElementById('input-text-2'),
         counterP1: document.getElementById('counter-p1'),
         counterP2: document.getElementById('counter-p2'),
+        badgeP1Mini: document.getElementById('badge-p1-mini'),
+        badgeP2Mini: document.getElementById('badge-p2-mini'),
         ctrlSize: document.getElementById('ctrl-size'),
         ctrlTracking: document.getElementById('ctrl-tracking'),
         ctrlXHeight: document.getElementById('ctrl-xheight'),
@@ -990,25 +1179,84 @@
         valXHeight: document.getElementById('val-xheight'),
         headerCara1: document.getElementById('header-cara1'),
         previewMainTitle: document.getElementById('preview-main-title'),
+        previewKicker: document.getElementById('preview-kicker'),
         previewSub1: document.getElementById('preview-sub-1'),
         previewSub2: document.getElementById('preview-sub-2'),
+        previewMeta2: document.getElementById('preview-meta-2'),
         labelCara1: document.getElementById('label-cara-1'),
         labelCara2: document.getElementById('label-cara-2'),
         artSlot: document.getElementById('art-slot'),
         artCaption: document.getElementById('art-caption'),
-        box1: document.getElementById('pauta-box-1'),
-        box2: document.getElementById('pauta-box-2'),
         svg1: document.getElementById('svg-page-1'),
         svg2: document.getElementById('svg-page-2')
       };
 
-      /**
-       * Mide mediante un canvas auxiliar los píxeles reales renderizados de minúsculas ("aeonmsu")
-       * para obtener la altura exacta del cuerpo de minúsculas (xHeight) de "Shadows Into Light Two",
-       * con respaldo en el máximo actualBoundingBoxAscent real y fallback a ~0.55 del tamaño de fuente.
-       */
+      // =========================================================================
+      // ESCALADO Y MODOS DE VISTA PREVIA (IZQUIERDA)
+      // =========================================================================
+      function applyZoom(zoomValue) {
+        const clamped = Math.max(0.32, Math.min(1.6, zoomValue));
+        state.zoom = clamped;
+
+        const wPx = Math.round(A4_W_PX * clamped);
+        const hPx = Math.round(A4_H_PX * clamped);
+
+        els.zoomBox1.style.width = `${wPx}px`;
+        els.zoomBox1.style.height = `${hPx}px`;
+        els.page1.style.transform = `scale(${clamped})`;
+
+        els.zoomBox2.style.width = `${wPx}px`;
+        els.zoomBox2.style.height = `${hPx}px`;
+        els.page2.style.transform = `scale(${clamped})`;
+
+        els.zoomReadout.textContent = `${Math.round(clamped * 100)}%`;
+      }
+
+      function computeAutoZoom() {
+        const paneRect = els.previewPane.getBoundingClientRect();
+        const availW = Math.max(300, paneRect.width - 56);
+        const availH = Math.max(360, paneRect.height - 72);
+
+        if (state.viewMode === 'parallel') {
+          els.sheetsGrid.classList.add('mode-parallel');
+          const byWidth = (availW - 24) / (A4_W_PX * 2);
+          const byHeight = availH / A4_H_PX;
+          applyZoom(Math.min(byWidth, byHeight, 1.05));
+        } else if (state.viewMode === 'fit-width') {
+          els.sheetsGrid.classList.remove('mode-parallel');
+          applyZoom(Math.min(availW / A4_W_PX, 1.25));
+        } else if (state.viewMode === 'fit-page') {
+          els.sheetsGrid.classList.remove('mode-parallel');
+          const byWidth = availW / A4_W_PX;
+          const byHeight = availH / A4_H_PX;
+          applyZoom(Math.min(byWidth, byHeight, 1.15));
+        } else {
+          // Modo custom (botones +/-): mantiene el layout actual
+          applyZoom(state.zoom);
+        }
+      }
+
+      function updateViewModeButtons() {
+        els.viewModeBtns.forEach((btn) => {
+          const active = btn.dataset.view === state.viewMode;
+          btn.className = active
+            ? 'view-mode-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer bg-slate-900 text-white shadow-xs'
+            : 'view-mode-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer text-slate-700 hover:bg-white';
+        });
+      }
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        updateViewModeButtons();
+        computeAutoZoom();
+      }
+
+      // =========================================================================
+      // MEDICIÓN REAL DE MÉTRICAS DE FUENTE (x-height por píxeles de "aeonmsu")
+      // =========================================================================
       function measureFontMetrics(fontSizePx) {
         try {
+          const activeFontFamily = getActiveFont().cssFamily;
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
           const refSize = Math.max(fontSizePx * 4, 120);
@@ -1016,23 +1264,21 @@
           const baselineY = Math.ceil(refSize * 1.45);
           const sampleText = 'aeonmsu';
 
-          ctx.font = `${refSize}px ${FONT_FAMILY}`;
+          ctx.font = `${refSize}px ${activeFontFamily}`;
           ctx.textBaseline = 'alphabetic';
           const textWidth = Math.ceil(ctx.measureText(sampleText).width);
 
           canvas.width = Math.max(10, textWidth + padX * 2);
           canvas.height = Math.ceil(refSize * 2.2);
 
-          // Reaplicamos el estilo de fuente tras redimensionar el canvas
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.font = `${refSize}px ${FONT_FAMILY}`;
+          ctx.font = `${refSize}px ${activeFontFamily}`;
           ctx.textBaseline = 'alphabetic';
           ctx.fillStyle = '#000000';
           ctx.fillText(sampleText, padX, baselineY);
 
           let xHeight = null;
 
-          // 1) Medición directa sobre los píxeles reales pintados de "aeonmsu"
           try {
             const imgData = ctx.getImageData(0, 0, canvas.width, baselineY).data;
             const width = canvas.width;
@@ -1056,33 +1302,21 @@
               }
             }
           } catch (pixelErr) {
-            // Si getImageData no está disponible, se continúa con actualBoundingBoxAscent
+            // Respaldo en actualBoundingBoxAscent
           }
 
-          // 2) Respaldo mediante el máximo actualBoundingBoxAscent real de "aeonmsu"
-          ctx.font = `${fontSizePx}px ${FONT_FAMILY}`;
+          ctx.font = `${fontSizePx}px ${activeFontFamily}`;
           ctx.textBaseline = 'alphabetic';
           if (xHeight === null) {
             const coreGlyphs = ['a', 'e', 'o', 'n', 'm', 's', 'u'];
             const glyphHeights = coreGlyphs
               .map((ch) => ctx.measureText(ch).actualBoundingBoxAscent)
               .filter((h) => typeof h === 'number' && Number.isFinite(h) && h >= fontSizePx * 0.35 && h <= fontSizePx * 0.85);
-
             if (glyphHeights.length > 0) {
               xHeight = Math.max(...glyphHeights);
-            } else {
-              const sampleMetrics = ctx.measureText(sampleText);
-              if (
-                sampleMetrics.actualBoundingBoxAscent &&
-                sampleMetrics.actualBoundingBoxAscent >= fontSizePx * 0.35 &&
-                sampleMetrics.actualBoundingBoxAscent <= fontSizePx * 0.85
-              ) {
-                xHeight = sampleMetrics.actualBoundingBoxAscent;
-              }
             }
           }
 
-          // 3) Fallback seguro (~0.55 del tamaño de fuente para Shadows Into Light Two)
           if (!Number.isFinite(xHeight) || xHeight < fontSizePx * 0.35 || xHeight > fontSizePx * 0.85) {
             xHeight = fontSizePx * 0.55;
           }
@@ -1108,34 +1342,24 @@
       }
 
       /**
-       * Crea un nodo <text> oculto en el SVG para medir anchos reales de cadena
-       * con la misma tipografía, tamaño, tracking y word-spacing.
+       * Medidor de ancho real de cadenas en <canvas> teniendo en cuenta el tracking y word-spacing.
        */
-      function createSvgMeasurer(svgEl, fontSizePx, letterSpacingPx, wordSpacingPx) {
-        const probe = document.createElementNS(SVG_NS, 'text');
-        probe.setAttribute('x', '-9999');
-        probe.setAttribute('y', '-9999');
-        probe.setAttribute('visibility', 'hidden');
-        probe.setAttribute('font-family', FONT_FAMILY);
-        probe.setAttribute('font-size', `${fontSizePx.toFixed(2)}px`);
-        probe.setAttribute('letter-spacing', `${letterSpacingPx.toFixed(2)}px`);
-        probe.setAttribute('word-spacing', `${wordSpacingPx.toFixed(2)}px`);
-        svgEl.appendChild(probe);
+      const measureCanvas = document.createElement('canvas');
+      const measureCtx = measureCanvas.getContext('2d');
 
+      function createTextMeasurer(fontSizePx, letterSpacingPx, wordSpacingPx) {
+        measureCtx.font = `${fontSizePx.toFixed(2)}px ${getActiveFont().cssFamily}`;
         return {
           measure(str) {
-            probe.textContent = str;
-            return probe.getComputedTextLength();
-          },
-          cleanup() {
-            if (probe.parentNode) probe.parentNode.removeChild(probe);
+            if (!str) return 0;
+            const baseW = measureCtx.measureText(str).width;
+            const chars = Array.from(str);
+            const spaces = chars.filter((c) => c === ' ').length;
+            return baseW + Math.max(0, chars.length - 1) * letterSpacingPx + spaces * wordSpacingPx;
           }
         };
       }
 
-      /**
-       * Remata limpiamente el último renglón si el texto continúa más allá de la hoja.
-       */
       function polishLastLine(wordsOnLine, hasRemainingText, measurer, maxWidthPx) {
         if (!hasRemainingText || wordsOnLine.length === 0) {
           return wordsOnLine.join(' ');
@@ -1143,7 +1367,6 @@
 
         const copy = [...wordsOnLine];
         const rawLast = copy[copy.length - 1];
-
         if (/[.!?][”]?$/.test(rawLast)) {
           return copy.join(' ');
         }
@@ -1177,11 +1400,6 @@
         return candidate;
       }
 
-      /**
-       * Envuelve el texto completo en líneas homogéneas y devuelve:
-       * - lines: las líneas que caben en la hoja (hasta targetLineCount)
-       * - totalLinesNeeded: cuántas líneas requiere el texto completo
-       */
       function wrapTextToLines(text, targetLineCount, measurer, maxWidthPx) {
         const cleaned = (text || '').trim();
         if (!cleaned) {
@@ -1225,45 +1443,38 @@
       }
 
       /**
-       * Dibuja en el SVG las parejas de doble pauta (renglón modelo + copia en blanco)
-       * escalando proporcionalmente los márgenes y espacios para funcionar con nitidez desde 10 pt hasta 23 pt.
+       * Renderiza el bloque SVG de dobles pautas de una cara A4 con dimensiones exactas independientes del zoom CSS.
        */
-      function renderPageSvg(svgEl, containerEl, chapterText, metrics, pageKey) {
+      function renderPageSvg(svgEl, chapterText, metrics, pageKey) {
         while (svgEl.firstChild) {
           svgEl.removeChild(svgEl.firstChild);
         }
 
         const fontSizePx = state.fontSizePt * (96 / 72);
         const letterSpacingPx = state.letterSpacingPx;
-        const wordSpacingPx = -Math.min(0.4, fontSizePx * 0.016);
+        const wordSpacingPx = -Math.min(0.45, fontSizePx * 0.018);
         const xHeightPx = metrics.xHeight * (state.xHeightPercent / 100);
         const maxAscentPx = metrics.maxAscent;
         const maxDescentPx = metrics.maxDescent;
 
-        // Altura útil real del contenedor en píxeles (96 DPI)
-        const rect = containerEl.getBoundingClientRect();
-        const fallbackHeightPx = pageKey === 'page1'
-          ? (state.artId === 'ninguno' ? 860 : 830)
-          : 982;
-        const availHeightPx = rect.height > 200 ? rect.height : fallbackHeightPx;
-        const availHeightMm = availHeightPx / MM_TO_PX;
+        // Altura útil exacta en coordenadas lógicas de la hoja A4 (1122.5px)
+        const headerH = pageKey === 'page1'
+          ? (state.artId === 'ninguno' ? 152 + 10 : 186 + 10)
+          : (36 + 10);
+        const availHeightPx = A4_H_PX - 36 - 26 - headerH - 26;
 
         svgEl.setAttribute('viewBox', `0 0 ${USABLE_WIDTH_PX.toFixed(2)} ${availHeightPx.toFixed(2)}`);
-        svgEl.style.height = `${availHeightMm.toFixed(2)}mm`;
 
-        // Espaciados proporcionales al tamaño de letra para que a 10 pt las pautas queden limpias y compactas
         const effectiveAscentPx = Math.max(maxAscentPx, xHeightPx);
-        const topMarginPx = effectiveAscentPx + Math.max(1.8, fontSizePx * 0.10);
+        const topMarginPx = effectiveAscentPx + Math.max(2.0, fontSizePx * 0.11);
         const bottomMarginPx = maxDescentPx + Math.max(2.0, fontSizePx * 0.12);
-        const minIntraGapPx = maxDescentPx + effectiveAscentPx + Math.max(1.8, fontSizePx * 0.11);
-        const minInterGapPx = maxDescentPx + effectiveAscentPx + Math.max(3.8, fontSizePx * 0.28);
+        const minIntraGapPx = maxDescentPx + effectiveAscentPx + Math.max(2.0, fontSizePx * 0.12);
+        const minInterGapPx = maxDescentPx + effectiveAscentPx + Math.max(4.0, fontSizePx * 0.28);
         const minPairPitchPx = minIntraGapPx + minInterGapPx;
 
-        // Número óptimo de pares que caben en la hoja
         const usableSpan = availHeightPx - topMarginPx - bottomMarginPx - minIntraGapPx;
         const pairCount = Math.max(4, Math.floor(usableSpan / minPairPitchPx) + 1);
 
-        // Reparto suave del residuo vertical para llenar la página con equilibrio
         const minTotalUsed = topMarginPx + (pairCount - 1) * minPairPitchPx + minIntraGapPx + bottomMarginPx;
         const leftoverPx = Math.max(0, availHeightPx - minTotalUsed);
 
@@ -1281,16 +1492,14 @@
         const finalUsed = topMarginPx + (pairCount - 1) * pairPitchPx + intraGapPx + bottomMarginPx;
         const startOffsetY = topMarginPx + Math.max(0, (availHeightPx - finalUsed) * 0.35);
 
-        // Medición real del texto en SVG
         const padLeftPx = 3.5;
         const padRightPx = 3.5;
         const maxTextWidthPx = USABLE_WIDTH_PX - padLeftPx - padRightPx;
 
-        const measurer = createSvgMeasurer(svgEl, fontSizePx, letterSpacingPx, wordSpacingPx);
+        const measurer = createTextMeasurer(fontSizePx, letterSpacingPx, wordSpacingPx);
         const { lines, totalLinesNeeded } = wrapTextToLines(chapterText, pairCount, measurer, maxTextWidthPx);
-        measurer.cleanup();
 
-        const strokeWidth = state.fontSizePt <= 13 ? '0.55' : '0.65';
+        const strokeWidth = state.fontSizePt <= 13 ? '0.6' : '0.7';
         const frag = document.createDocumentFragment();
         const geometryPairs = [];
 
@@ -1328,7 +1537,7 @@
             textEl.setAttribute('x', padLeftPx.toFixed(2));
             textEl.setAttribute('y', modelBaseY.toFixed(2));
             textEl.setAttribute('dominant-baseline', 'alphabetic');
-            textEl.setAttribute('font-family', FONT_FAMILY);
+            textEl.setAttribute('font-family', getActiveFont().cssFamily);
             textEl.setAttribute('font-size', `${fontSizePx.toFixed(2)}px`);
             textEl.setAttribute('letter-spacing', `${letterSpacingPx.toFixed(2)}px`);
             textEl.setAttribute('word-spacing', `${wordSpacingPx.toFixed(2)}px`);
@@ -1339,19 +1548,13 @@
 
           appendDoubleRule(copyBaseY);
 
-          geometryPairs.push({
-            modelBaseY,
-            copyBaseY,
-            text: lineText
-          });
+          geometryPairs.push({ modelBaseY, copyBaseY, text: lineText });
         }
 
         svgEl.appendChild(frag);
 
-        // Guardamos la geometría exacta para que el motor jsPDF dibuje el PDF idéntico al milímetro
         state.lastRenderData[pageKey] = {
           availHeightPx,
-          availHeightMm,
           fontSizePx,
           letterSpacingPx,
           wordSpacingPx,
@@ -1365,26 +1568,33 @@
         return { pairCount, totalLinesNeeded };
       }
 
-      /**
-       * Actualiza las insignias de contadores en tiempo real de ambas caras.
-       */
-      function updateLineCounter(badgeEl, used, available) {
-        badgeEl.textContent = `${Math.min(used, available)} / ${available} renglones`;
+      // =========================================================================
+      // ACTUALIZACIÓN DE INTERFAZ EN TIEMPO REAL
+      // =========================================================================
+      function updateLineCounter(badgeEl, miniEl, prefix, used, available) {
         if (used === 0) {
-          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums';
+          badgeEl.textContent = `0 / ${available} renglones`;
+          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-500 border border-slate-200 tabular-nums';
+          miniEl.textContent = `${prefix}: 0/${available}`;
+          miniEl.className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold tabular-nums';
         } else if (used > available) {
-          badgeEl.textContent = `${available} / ${available} (+${used - available} extra)`;
-          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 tabular-nums';
+          badgeEl.textContent = `${available}/${available} (+${used - available} sobran)`;
+          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 tabular-nums';
+          miniEl.textContent = `${prefix}: ${available}/${available} (+${used - available})`;
+          miniEl.className = 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold tabular-nums';
         } else if (used === available) {
-          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 tabular-nums';
+          badgeEl.textContent = `${used} / ${available} completo`;
+          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 tabular-nums';
+          miniEl.textContent = `${prefix}: ${used}/${available} ✓`;
+          miniEl.className = 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold tabular-nums';
         } else {
-          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 tabular-nums';
+          badgeEl.textContent = `${used} / ${available} renglones`;
+          badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200 tabular-nums';
+          miniEl.textContent = `${prefix}: ${used}/${available}`;
+          miniEl.className = 'px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold tabular-nums';
         }
       }
 
-      /**
-       * Aplica el dibujo seleccionado a la Cara 1.
-       */
       function applyIllustrationUI() {
         const art = ILLUSTRATIONS[state.artId] || ILLUSTRATIONS['quijote-molino'];
         if (state.artId === 'ninguno') {
@@ -1400,14 +1610,11 @@
         els.artButtons.forEach((btn) => {
           const active = btn.dataset.art === state.artId;
           btn.className = active
-            ? 'art-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer bg-slate-900 text-white border-slate-900 shadow-xs'
-            : 'art-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+            ? 'art-btn px-2.5 py-2.5 rounded-lg text-xs font-bold border text-left transition cursor-pointer bg-slate-900 text-white border-slate-900 shadow-xs'
+            : 'art-btn px-2.5 py-2.5 rounded-lg text-xs font-bold border text-left transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
         });
       }
 
-      /**
-       * Marca el botón de plantilla activa.
-       */
       function highlightTemplateButtons() {
         els.tplButtons.forEach((btn) => {
           const active = btn.dataset.template === state.templateId;
@@ -1417,13 +1624,58 @@
         });
       }
 
-      /**
-       * Sincroniza textos de vista previa con el estado actual.
-       */
+      function highlightFontButtons() {
+        els.fontButtons.forEach((btn) => {
+          const active = btn.dataset.font === state.fontId;
+          btn.className = active
+            ? 'font-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer bg-slate-900 text-white border-slate-900 shadow-xs'
+            : 'font-btn px-2.5 py-2 rounded-lg text-xs font-bold border text-left transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+        });
+      }
+
+      async function selectFont(fontId) {
+        if (!FONTS[fontId]) return;
+        state.fontId = fontId;
+        highlightFontButtons();
+
+        const font = getActiveFont();
+        els.badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap';
+        els.badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>Cargando ${font.label}...`;
+
+        let isLoaded = false;
+        try {
+          if (document.fonts && typeof document.fonts.load === 'function') {
+            await document.fonts.load(`400 24px "${font.googleName}"`);
+            await document.fonts.ready;
+            isLoaded = document.fonts.check(`24px "${font.googleName}"`);
+          }
+        } catch (err) {
+          isLoaded = false;
+        }
+
+        updateFontBadge(isLoaded);
+        renderAll();
+      }
+
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        els.tabBtns.forEach((btn) => {
+          const active = btn.dataset.tab === tabId;
+          btn.className = active
+            ? 'sidebar-tab-btn px-2 py-1.5 rounded-md text-[11px] font-extrabold transition cursor-pointer bg-slate-900 text-white shadow-xs'
+            : 'sidebar-tab-btn px-2 py-1.5 rounded-md text-[11px] font-extrabold transition cursor-pointer text-slate-600 hover:bg-white';
+        });
+        els.tabPanels.forEach((panel) => {
+          panel.classList.toggle('active', panel.id === tabId);
+        });
+      }
+
       function syncTextPreviews() {
-        els.previewMainTitle.textContent = state.mainTitle || 'DON QUIJOTE DE LA MANCHA';
+        els.previewMainTitle.textContent = state.mainTitle || 'TALLER DE CALIGRAFÍA · DON QUIJOTE DE LA MANCHA';
+        els.previewKicker.textContent = state.kicker || '6.º de Educación Primaria';
         els.previewSub1.textContent = state.sub1 || 'Capítulo I (Primera parte)';
         els.previewSub2.textContent = state.sub2 || 'DON QUIJOTE DE LA MANCHA · Capítulo II';
+        els.previewMeta2.textContent = state.kicker || '6.º de Educación Primaria';
 
         const tpl = TEMPLATES[state.templateId];
         if (tpl) {
@@ -1432,33 +1684,40 @@
         }
       }
 
-      /**
-       * Renderiza ambas hojas A4 y actualiza todos los contadores.
-       */
+      let renderRafId = null;
+      function scheduleRender() {
+        if (renderRafId !== null) return;
+        renderRafId = requestAnimationFrame(() => {
+          renderRafId = null;
+          renderAll();
+        });
+      }
+
       function renderAll() {
+        const prevScrollTop = els.previewPane.scrollTop;
+        const prevScrollLeft = els.previewPane.scrollLeft;
+
         syncTextPreviews();
         const fontSizePx = state.fontSizePt * (96 / 72);
         const metrics = measureFontMetrics(fontSizePx);
 
-        const res1 = renderPageSvg(els.svg1, els.box1, state.text1, metrics, 'page1');
-        const res2 = renderPageSvg(els.svg2, els.box2, state.text2, metrics, 'page2');
+        const res1 = renderPageSvg(els.svg1, state.text1, metrics, 'page1');
+        const res2 = renderPageSvg(els.svg2, state.text2, metrics, 'page2');
 
-        updateLineCounter(els.counterP1, res1.totalLinesNeeded, res1.pairCount);
-        updateLineCounter(els.counterP2, res2.totalLinesNeeded, res2.pairCount);
+        updateLineCounter(els.counterP1, els.badgeP1Mini, 'C1', res1.totalLinesNeeded, res1.pairCount);
+        updateLineCounter(els.counterP2, els.badgeP2Mini, 'C2', res2.totalLinesNeeded, res2.pairCount);
 
-        els.summary.textContent = `Cara 1: ${res1.pairCount} pares · Cara 2: ${res2.pairCount} pares`;
-        els.summary.classList.remove('hidden');
+        els.previewPane.scrollTop = prevScrollTop;
+        els.previewPane.scrollLeft = prevScrollLeft;
       }
 
-      /**
-       * Carga una plantilla completa en el editor y actualiza la vista.
-       */
       function loadTemplate(templateId) {
         const tpl = TEMPLATES[templateId];
         if (!tpl) return;
 
         state.templateId = templateId;
         state.mainTitle = tpl.mainTitle;
+        state.kicker = tpl.kicker;
         state.sub1 = tpl.sub1;
         state.sub2 = tpl.sub2;
         state.text1 = tpl.text1;
@@ -1466,6 +1725,7 @@
         state.artId = tpl.art;
 
         els.inputMainTitle.value = state.mainTitle;
+        els.inputKicker.value = state.kicker;
         els.inputSub1.value = state.sub1;
         els.inputSub2.value = state.sub2;
         els.inputText1.value = state.text1;
@@ -1473,35 +1733,26 @@
 
         highlightTemplateButtons();
         applyIllustrationUI();
-        // Esperamos un frame para que el cambio de altura del encabezado se refleje antes de medir
-        requestAnimationFrame(renderAll);
+        scheduleRender();
       }
 
-      /**
-       * Actualiza las etiquetas numéricas de los controles de tipografía.
-       */
       function syncControlLabels() {
         els.valSize.textContent = `${state.fontSizePt.toFixed(1)} pt`;
         els.valTracking.textContent = `${state.letterSpacingPx.toFixed(1)} px`;
         els.valXHeight.textContent = `${state.xHeightPercent}%`;
       }
 
-      /**
-       * Actualiza la insignia de estado de Google Fonts.
-       */
       function updateFontBadge(loaded) {
+        const fontLabel = getActiveFont().label;
         if (loaded) {
-          els.badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300';
-          els.badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-600"></span>Shadows Into Light Two cargada';
+          els.badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap';
+          els.badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>${fontLabel} ✓`;
         } else {
-          els.badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300';
-          els.badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-600"></span>Fuente externa no cargada (revisa conexión)';
+          els.badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap';
+          els.badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>${fontLabel} no cargada`;
         }
       }
 
-      /**
-       * Muestra un mensaje de estado no intrusivo en la barra superior.
-       */
       let statusTimer = null;
       function showStatus(message, type = 'info', durationMs = 4500) {
         if (!els.statusBanner) return;
@@ -1509,14 +1760,12 @@
           clearTimeout(statusTimer);
           statusTimer = null;
         }
-
         const palette = {
           info: 'border-t border-slate-200 bg-slate-50 text-slate-700',
           success: 'border-t border-emerald-200 bg-emerald-50 text-emerald-800',
           error: 'border-t border-rose-200 bg-rose-50 text-rose-800'
         };
-
-        els.statusBanner.className = `${palette[type] || palette.info} px-4 py-1.5 text-xs font-semibold text-center`;
+        els.statusBanner.className = `${palette[type] || palette.info} px-4 py-1 text-xs font-semibold text-center`;
         els.statusBanner.textContent = message;
 
         if (durationMs > 0) {
@@ -1527,14 +1776,9 @@
         }
       }
 
-      /**
-       * Convierte comillas rectas (") y angulares (« ») en comillas inglesas tipográficas (“ ”).
-       */
       function convertToEnglishQuotes(text) {
         if (!text) return '';
-        let result = text
-          .replace(/«\s*/g, '“')
-          .replace(/\s*»/g, '”');
+        let result = text.replace(/«\s*/g, '“').replace(/\s*»/g, '”');
         let open = true;
         result = result.replace(/"/g, () => {
           const quote = open ? '“' : '”';
@@ -1545,18 +1789,12 @@
       }
 
       // =========================================================================
-      // MOTOR NATIVO DE EXPORTACIÓN PDF 1.4 EN JAVASCRIPT PURO (254 DPI)
-      // Sin dependencias externas: 254 DPI = 10 px/mm -> 2100 x 2970 px por hoja A4.
+      // MOTOR NATIVO PDF 1.4 BINARIO EN JAVASCRIPT PURO (254 DPI: 2100 x 2970 px)
       // =========================================================================
-      const PDF_PX_PER_MM = 10; // 254 DPI exactos
-      const PDF_W = 210 * PDF_PX_PER_MM; // 2100 px
-      const PDF_H = 297 * PDF_PX_PER_MM; // 2970 px
-      const CSS_TO_PDF = PDF_PX_PER_MM / MM_TO_PX; // ~2.645833
+      const PDF_W = 2100;
+      const PDF_H = 2970;
+      const SCALE_TO_PDF = PDF_W / A4_W_PX; // ~2.645836
 
-      /**
-       * Convierte una cadena SVG inline (sin recursos externos) a data:image/svg+xml;base64
-       * para dibujarla en Canvas 2D sin contaminar el canvas (sin SecurityError/CORS).
-       */
       function loadSvgStringAsImage(svgString) {
         return new Promise((resolve, reject) => {
           const cleanSvg = svgString.trim();
@@ -1573,9 +1811,6 @@
         });
       }
 
-      /**
-       * Dibuja texto en Canvas 2D aplicando tracking y word-spacing con precisión idéntica al SVG.
-       */
       function drawTrackedText(ctx, text, x, y, trackingPx, wordSpacingPx) {
         if (!text) return;
         let cursorX = x;
@@ -1583,14 +1818,10 @@
         for (let i = 0; i < chars.length; i++) {
           const ch = chars[i];
           ctx.fillText(ch, cursorX, y);
-          const advance = ctx.measureText(ch).width + trackingPx + (ch === ' ' ? wordSpacingPx : 0);
-          cursorX += advance;
+          cursorX += ctx.measureText(ch).width + trackingPx + (ch === ' ' ? wordSpacingPx : 0);
         }
       }
 
-      /**
-       * Envuelve y dibuja texto de varias líneas en Canvas 2D (para consigna del encabezado).
-       */
       function drawWrappedCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
         const words = text.split(/\s+/);
         let line = '';
@@ -1608,22 +1839,19 @@
         if (line) ctx.fillText(line, x, currentY);
       }
 
-      /**
-       * Dibuja el bloque de dobles pautas y renglones modelo en un canvas de 254 DPI.
-       */
-      function drawPautasOnCanvas(ctx, startYmm, renderData) {
+      function drawPautasOnCanvas(ctx, startYPxCss, renderData) {
         if (!renderData) return;
 
-        const marginX = 10 * PDF_PX_PER_MM;
-        const widthPx = USABLE_WIDTH_MM * PDF_PX_PER_MM;
-        const startYPx = startYmm * PDF_PX_PER_MM;
+        const marginX = PAD_X_PX * SCALE_TO_PDF;
+        const widthPx = USABLE_WIDTH_PX * SCALE_TO_PDF;
+        const startYPx = startYPxCss * SCALE_TO_PDF;
 
-        const fontSizeCanvas = renderData.fontSizePx * CSS_TO_PDF;
-        const trackingCanvas = renderData.letterSpacingPx * CSS_TO_PDF;
-        const wordSpacingCanvas = renderData.wordSpacingPx * CSS_TO_PDF;
-        const xHeightCanvas = renderData.xHeightPx * CSS_TO_PDF;
-        const padLeftCanvas = renderData.padLeftPx * CSS_TO_PDF;
-        const strokeWidthCanvas = (state.fontSizePt <= 13 ? 0.55 : 0.65) * CSS_TO_PDF;
+        const fontSizeCanvas = renderData.fontSizePx * SCALE_TO_PDF;
+        const trackingCanvas = renderData.letterSpacingPx * SCALE_TO_PDF;
+        const wordSpacingCanvas = renderData.wordSpacingPx * SCALE_TO_PDF;
+        const xHeightCanvas = renderData.xHeightPx * SCALE_TO_PDF;
+        const padLeftCanvas = renderData.padLeftPx * SCALE_TO_PDF;
+        const strokeWidthCanvas = (state.fontSizePt <= 13 ? 0.6 : 0.7) * SCALE_TO_PDF;
 
         const drawDoubleLine = (baseY) => {
           const topY = baseY - xHeightCanvas;
@@ -1641,162 +1869,143 @@
 
         ctx.save();
         ctx.fillStyle = '#111827';
-        ctx.font = `${fontSizeCanvas.toFixed(2)}px ${FONT_FAMILY}`;
+        ctx.font = `${fontSizeCanvas.toFixed(2)}px ${getActiveFont().cssFamily}`;
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
 
         for (const pair of renderData.pairs) {
-          const modelY = startYPx + pair.modelBaseY * CSS_TO_PDF;
-          const copyY = startYPx + pair.copyBaseY * CSS_TO_PDF;
+          const modelY = startYPx + pair.modelBaseY * SCALE_TO_PDF;
+          const copyY = startYPx + pair.copyBaseY * SCALE_TO_PDF;
 
-          // 1) Doble pauta y texto modelo
           drawDoubleLine(modelY);
           if (pair.text) {
             drawTrackedText(ctx, pair.text, marginX + padLeftCanvas, modelY, trackingCanvas, wordSpacingCanvas);
           }
-
-          // 2) Doble pauta vacía de copia
           drawDoubleLine(copyY);
         }
         ctx.restore();
       }
 
-      /**
-       * Dibuja el pie de página A4 en el canvas de 254 DPI.
-       */
       function drawFooterOnCanvas(ctx, leftText, rightText) {
-        const marginX = 10 * PDF_PX_PER_MM;
-        const rightX = 200 * PDF_PX_PER_MM;
-        const lineY = 285.5 * PDF_PX_PER_MM;
-        const textY = 289.2 * PDF_PX_PER_MM;
+        const marginX = PAD_X_PX * SCALE_TO_PDF;
+        const rightX = (A4_W_PX - PAD_X_PX) * SCALE_TO_PDF;
+        const lineY = (A4_H_PX - 44) * SCALE_TO_PDF;
+        const textY = (A4_H_PX - 28) * SCALE_TO_PDF;
 
         ctx.save();
         ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(marginX, lineY);
         ctx.lineTo(rightX, lineY);
         ctx.stroke();
 
         ctx.fillStyle = '#475569';
-        ctx.font = '600 26px "Nunito", sans-serif';
+        ctx.font = '600 25px "Nunito", sans-serif';
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
         ctx.fillText(leftText, marginX, textY);
-
         ctx.textAlign = 'right';
         ctx.fillText(rightText, rightX, textY);
         ctx.restore();
       }
 
-      /**
-       * Renderiza la Cara 1 completa en un canvas de 2100 x 2970 px (254 DPI).
-       */
       async function renderPage1ToCanvas() {
         const canvas = document.createElement('canvas');
         canvas.width = PDF_W;
         canvas.height = PDF_H;
         const ctx = canvas.getContext('2d');
 
-        // Fondo blanco puro
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, PDF_W, PDF_H);
 
         const hasArt = state.artId !== 'ninguno';
-        const headerHeightMm = hasArt ? 51 : 43;
-        const topY = 8 * PDF_PX_PER_MM;
-        const leftX = 10 * PDF_PX_PER_MM;
-        const rightX = 200 * PDF_PX_PER_MM;
-        const headerBottomY = (8 + headerHeightMm) * PDF_PX_PER_MM;
+        const headerH = hasArt ? 186 : 152;
+        const topY = 36 * SCALE_TO_PDF;
+        const leftX = PAD_X_PX * SCALE_TO_PDF;
+        const rightX = (A4_W_PX - PAD_X_PX) * SCALE_TO_PDF;
+        const headerBottomY = (36 + headerH) * SCALE_TO_PDF;
 
-        // Líneas superior e inferior del encabezado
         ctx.save();
         ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 6.2;
+        ctx.lineWidth = 5.8;
         ctx.beginPath();
         ctx.moveTo(leftX, topY);
         ctx.lineTo(rightX, topY);
         ctx.stroke();
 
-        ctx.lineWidth = 4.2;
+        ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(leftX, headerBottomY);
         ctx.lineTo(rightX, headerBottomY);
         ctx.stroke();
 
-        const leftWidth = (hasArt ? 133 : 190) * PDF_PX_PER_MM;
+        const leftWidth = (hasArt ? (USABLE_WIDTH_PX - 194 - 14) : USABLE_WIDTH_PX) * SCALE_TO_PDF;
 
-        // Kicker
         ctx.fillStyle = '#334155';
-        ctx.font = '700 29px "Nunito", sans-serif';
+        ctx.font = '800 28px "Nunito", sans-serif';
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
-        ctx.fillText('TALLER DE CALIGRAFÍA · LENGUA CASTELLANA · 6.º DE PRIMARIA', leftX, topY + 52);
+        ctx.fillText((state.kicker || '6.º de Educación Primaria').toUpperCase(), leftX, topY + 50, leftWidth);
 
-        // Título principal
         ctx.fillStyle = '#0f172a';
-        ctx.font = '700 54px "Cinzel", Georgia, serif';
-        ctx.fillText((state.mainTitle || 'DON QUIJOTE DE LA MANCHA').toUpperCase(), leftX, topY + 114, leftWidth);
+        ctx.font = '700 46px "Cinzel", Georgia, serif';
+        ctx.fillText((state.mainTitle || 'TALLER DE CALIGRAFÍA · DON QUIJOTE DE LA MANCHA').toUpperCase(), leftX, topY + 106, leftWidth);
 
-        // Subtítulo
         ctx.fillStyle = '#334155';
-        ctx.font = '600 32px "Nunito", sans-serif';
-        ctx.fillText(state.sub1 || 'Capítulo I (Primera parte)', leftX, topY + 154, leftWidth);
+        ctx.font = '700 30px "Nunito", sans-serif';
+        ctx.fillText(state.sub1 || 'Capítulo I (Primera parte)', leftX, topY + 146, leftWidth);
 
-        // Campos de datos del alumno
-        const row1Y = topY + (hasArt ? 226 : 210);
-        const row2Y = topY + (hasArt ? 296 : 272);
+        const row1Y = topY + (hasArt ? 216 : 200);
+        const row2Y = topY + (hasArt ? 282 : 260);
 
         ctx.fillStyle = '#111827';
-        ctx.font = '700 32px "Nunito", sans-serif';
+        ctx.font = '700 30px "Nunito", sans-serif';
         ctx.fillText('Nombre y apellidos:', leftX, row1Y);
-        const nameLabelW = ctx.measureText('Nombre y apellidos: ').width + 10;
+        const nameW = ctx.measureText('Nombre y apellidos: ').width + 10;
 
         ctx.strokeStyle = '#334155';
         ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(leftX + nameLabelW, row1Y + 4);
+        ctx.moveTo(leftX + nameW, row1Y + 4);
         ctx.lineTo(leftX + leftWidth, row1Y + 4);
         ctx.stroke();
 
         ctx.fillText('Fecha:', leftX, row2Y);
-        const fechaLabelW = ctx.measureText('Fecha: ').width + 10;
-        const midX = leftX + leftWidth * 0.56;
-
+        const fechaW = ctx.measureText('Fecha: ').width + 10;
+        const midX = leftX + leftWidth * 0.54;
         ctx.beginPath();
-        ctx.moveTo(leftX + fechaLabelW, row2Y + 4);
+        ctx.moveTo(leftX + fechaW, row2Y + 4);
         ctx.lineTo(midX - 24, row2Y + 4);
         ctx.stroke();
 
-        ctx.fillText('Grupo:', midX, row2Y);
-        const grupoLabelW = ctx.measureText('Grupo: ').width + 10;
+        ctx.fillText('Curso / Grupo:', midX, row2Y);
+        const grupoW = ctx.measureText('Curso / Grupo: ').width + 10;
         ctx.beginPath();
-        ctx.moveTo(midX + grupoLabelW, row2Y + 4);
+        ctx.moveTo(midX + grupoW, row2Y + 4);
         ctx.lineTo(leftX + leftWidth, row2Y + 4);
         ctx.stroke();
 
-        // Consigna con barra lateral izquierda
-        const tipTopY = topY + (hasArt ? 336 : 302);
-        const tipHeight = hasArt ? 128 : 96;
+        const tipTopY = topY + (hasArt ? 324 : 292);
+        const tipH = hasArt ? 124 : 92;
         ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 6.5;
         ctx.beginPath();
-        ctx.moveTo(leftX + 3.5, tipTopY);
-        ctx.lineTo(leftX + 3.5, tipTopY + tipHeight);
+        ctx.moveTo(leftX + 3, tipTopY);
+        ctx.lineTo(leftX + 3, tipTopY + tipH);
         ctx.stroke();
 
         ctx.fillStyle = '#1e293b';
-        ctx.font = '600 28px "Nunito", sans-serif';
-        const tipText = 'Consigna: copia cada renglón debajo del modelo cuidando el trazo de cada letra. Ajusta las minúsculas a la doble pauta y deja sobresalir mayúsculas, tildes y astas.';
-        drawWrappedCanvasText(ctx, tipText, leftX + 26, tipTopY + 32, leftWidth - 28, 38);
+        ctx.font = '600 27px "Nunito", sans-serif';
+        const tipText = 'Consigna: copia cada renglón debajo del modelo cuidando el trazo. Ajusta las minúsculas dentro de la doble pauta y deja sobresalir mayúsculas, tildes y astas.';
+        drawWrappedCanvasText(ctx, tipText, leftX + 24, tipTopY + 30, leftWidth - 26, 36);
         ctx.restore();
 
-        // Dibujo vectorial para colorear (si está activado)
         if (hasArt && ILLUSTRATIONS[state.artId] && ILLUSTRATIONS[state.artId].svg) {
-          const frameX = (10 + 133 + 4) * PDF_PX_PER_MM;
-          const frameY = (8 + 2.5) * PDF_PX_PER_MM;
-          const frameW = 53 * PDF_PX_PER_MM;
-          const frameH = (headerHeightMm - 5) * PDF_PX_PER_MM;
+          const frameX = (PAD_X_PX + USABLE_WIDTH_PX - 194) * SCALE_TO_PDF;
+          const frameY = (36 + 9) * SCALE_TO_PDF;
+          const frameW = 194 * SCALE_TO_PDF;
+          const frameH = (headerH - 18) * SCALE_TO_PDF;
 
           ctx.save();
           ctx.strokeStyle = '#475569';
@@ -1807,36 +2016,24 @@
 
           try {
             const artImg = await loadSvgStringAsImage(ILLUSTRATIONS[state.artId].svg);
-            ctx.drawImage(artImg, frameX + 20, frameY + 14, 490, 395);
+            ctx.drawImage(artImg, frameX + 18, frameY + 12, 180 * SCALE_TO_PDF, 142 * SCALE_TO_PDF);
           } catch (err) {
-            // Si fallase la carga de imagen SVG, el marco queda limpio sin interrumpir el PDF
+            // Continúa sin interrumpir el PDF
           }
 
           ctx.fillStyle = '#1e293b';
-          ctx.font = '700 27px "Nunito", sans-serif';
+          ctx.font = '700 26px "Nunito", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'alphabetic';
-          ctx.fillText(ILLUSTRATIONS[state.artId].caption, frameX + frameW / 2, frameY + frameH - 12);
+          ctx.fillText(ILLUSTRATIONS[state.artId].caption, frameX + frameW / 2, frameY + frameH - 10);
           ctx.restore();
         }
 
-        // Dobles pautas de Cara 1
-        const pautaStartYmm = 8 + headerHeightMm + 3;
-        drawPautasOnCanvas(ctx, pautaStartYmm, state.lastRenderData.page1);
-
-        // Pie de página Cara 1
-        drawFooterOnCanvas(
-          ctx,
-          'Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía — 6.º de Primaria',
-          'Página 1 de 2 · Cara 1'
-        );
-
+        drawPautasOnCanvas(ctx, 36 + headerH + 10, state.lastRenderData.page1);
+        drawFooterOnCanvas(ctx, 'Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía', 'Página 1 de 2 · Anverso');
         return canvas;
       }
 
-      /**
-       * Renderiza la Cara 2 completa en un canvas de 2100 x 2970 px (254 DPI).
-       */
       function renderPage2ToCanvas() {
         const canvas = document.createElement('canvas');
         canvas.width = PDF_W;
@@ -1846,12 +2043,11 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, PDF_W, PDF_H);
 
-        const topY = 8 * PDF_PX_PER_MM;
-        const leftX = 10 * PDF_PX_PER_MM;
-        const rightX = 200 * PDF_PX_PER_MM;
-        const headerBottomY = 18 * PDF_PX_PER_MM;
+        const topY = 36 * SCALE_TO_PDF;
+        const leftX = PAD_X_PX * SCALE_TO_PDF;
+        const rightX = (A4_W_PX - PAD_X_PX) * SCALE_TO_PDF;
+        const headerBottomY = (36 + 36) * SCALE_TO_PDF;
 
-        // Cabecera compacta Cara 2
         ctx.save();
         ctx.strokeStyle = '#111827';
         ctx.lineWidth = 5.2;
@@ -1860,62 +2056,40 @@
         ctx.lineTo(rightX, topY);
         ctx.stroke();
 
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.moveTo(leftX, headerBottomY);
         ctx.lineTo(rightX, headerBottomY);
         ctx.stroke();
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = '700 36px "Cinzel", Georgia, serif';
+        ctx.font = '700 34px "Cinzel", Georgia, serif';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
-        ctx.fillText(state.sub2 || 'DON QUIJOTE DE LA MANCHA · Capítulo II', leftX + 6, (topY + headerBottomY) / 2 + 2, 1450);
+        ctx.fillText(state.sub2 || 'DON QUIJOTE DE LA MANCHA · Capítulo II', leftX + 4, (topY + headerBottomY) / 2 + 2, 1380);
 
         ctx.fillStyle = '#334155';
-        ctx.font = '700 30px "Nunito", sans-serif';
+        ctx.font = '700 28px "Nunito", sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillText('Caligrafía · 6.º de Primaria', rightX - 6, (topY + headerBottomY) / 2 + 2);
+        ctx.fillText(state.kicker || '6.º de Educación Primaria', rightX - 4, (topY + headerBottomY) / 2 + 2);
         ctx.restore();
 
-        // Dobles pautas de Cara 2 (comenzando estrictamente arriba)
-        drawPautasOnCanvas(ctx, 21, state.lastRenderData.page2);
-
-        // Pie de página Cara 2
-        drawFooterOnCanvas(
-          ctx,
-          'Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía — 6.º de Primaria',
-          'Página 2 de 2 · Cara 2'
-        );
-
+        drawPautasOnCanvas(ctx, 36 + 36 + 10, state.lastRenderData.page2);
+        drawFooterOnCanvas(ctx, 'Don Quijote de la Mancha (Miguel de Cervantes) · Ficha de caligrafía', 'Página 2 de 2 · Reverso');
         return canvas;
       }
 
-      /**
-       * Convierte un Data URL JPEG en un Uint8Array de bytes binarios puros.
-       */
       function dataUrlToUint8Array(dataUrl) {
         const commaIdx = dataUrl.indexOf(',');
-        if (commaIdx === -1) {
-          throw new Error('No se pudo leer la imagen generada desde el lienzo.');
-        }
+        if (commaIdx === -1) throw new Error('Imagen JPEG inválida.');
         const binaryStr = atob(dataUrl.slice(commaIdx + 1));
-        const len = binaryStr.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
           bytes[i] = binaryStr.charCodeAt(i);
-        }
-        if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
-          throw new Error('La imagen JPEG exportada no es válida.');
         }
         return bytes;
       }
 
-      /**
-       * Ensambla en memoria un documento PDF 1.4 binario válido de N páginas A4 exactas
-       * (/MediaBox [0 0 595.28 841.89]) con imágenes JPEG (/DCTDecode), tabla xref por
-       * offsets reales de bytes y trailer conforme al estándar PDF 1.4.
-       */
       function buildPdfFromJpegs(pages) {
         const encoder = new TextEncoder();
         const chunks = [];
@@ -1925,12 +2099,8 @@
           chunks.push(uint8);
           offset += uint8.length;
         };
+        const pushStr = (str) => pushBytes(encoder.encode(str));
 
-        const pushStr = (str) => {
-          pushBytes(encoder.encode(str));
-        };
-
-        // Cabecera PDF 1.4 y comentario binario recomendado
         pushStr('%PDF-1.4\n');
         pushBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
 
@@ -1938,15 +2108,11 @@
         const totalObjects = 2 + pageCount * 3;
         const offsets = new Array(totalObjects + 1).fill(0);
 
-        // Objeto 1: Catálogo raíz
         offsets[1] = offset;
         pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
-        // Objeto 2: Nodo Pages con las referencias a todas las páginas
         const kidsRefs = [];
-        for (let i = 0; i < pageCount; i++) {
-          kidsRefs.push(`${3 + i * 3} 0 R`);
-        }
+        for (let i = 0; i < pageCount; i++) kidsRefs.push(`${3 + i * 3} 0 R`);
         offsets[2] = offset;
         pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kidsRefs.join(' ')}] /Count ${pageCount} >>\nendobj\n`);
 
@@ -1960,50 +2126,38 @@
           const imageObj = 5 + i * 3;
           const imgName = `Im${i + 1}`;
 
-          // Objeto Page
           offsets[pageObj] = offset;
           pushStr(
             `${pageObj} 0 obj\n` +
             `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
             `/Resources << /ProcSet [/PDF /ImageC] /XObject << /${imgName} ${imageObj} 0 R >> >> ` +
-            `/Contents ${contentObj} 0 R >>\n` +
-            `endobj\n`
+            `/Contents ${contentObj} 0 R >>\nendobj\n`
           );
 
-          // Objeto Contents (coloca la imagen a escala completa sobre la hoja A4)
           const contentStreamBytes = encoder.encode(`q\n${pageW} 0 0 ${pageH} 0 0 cm\n/${imgName} Do\nQ`);
           offsets[contentObj] = offset;
           pushStr(`${contentObj} 0 obj\n<< /Length ${contentStreamBytes.length} >>\nstream\n`);
           pushBytes(contentStreamBytes);
           pushStr('\nendstream\nendobj\n');
 
-          // Objeto Image XObject con flujo JPEG binario (/DCTDecode)
           offsets[imageObj] = offset;
           pushStr(
             `${imageObj} 0 obj\n` +
             `<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} ` +
-            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\n` +
-            `stream\n`
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
           );
           pushBytes(jpegBytes);
           pushStr('\nendstream\nendobj\n');
         }
 
-        // Tabla de referencias cruzadas (xref) con entradas exactas de 20 bytes
         const xrefOffset = offset;
-        pushStr(`xref\n0 ${totalObjects + 1}\n`);
-        pushStr('0000000000 65535 f \n');
+        pushStr(`xref\n0 ${totalObjects + 1}\n0000000000 65535 f \n`);
         for (let k = 1; k <= totalObjects; k++) {
           pushStr(`${String(offsets[k]).padStart(10, '0')} 00000 n \n`);
         }
 
-        // Trailer final
-        pushStr(
-          `trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\n` +
-          `startxref\n${xrefOffset}\n%%EOF\n`
-        );
+        pushStr(`trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
 
-        // Unificación en un único Uint8Array binario
         const pdfBytes = new Uint8Array(offset);
         let cursor = 0;
         for (let i = 0; i < chunks.length; i++) {
@@ -2013,57 +2167,37 @@
         return pdfBytes;
       }
 
-      /**
-       * Genera el archivo PDF 1.4 real A4 a doble cara sin dependencias externas,
-       * lanza la descarga automática y deja visibles los botones de respaldo.
-       */
       async function generateAndDownloadPdf() {
         els.btnDownloadPdf.disabled = true;
         els.btnPdfLabel.textContent = 'Generando PDF...';
-        showStatus('Renderizando ambas caras A4 con “Shadows Into Light Two” a alta resolución...', 'info', 0);
+        showStatus(`Renderizando ambas caras A4 a 254 DPI con “${getActiveFont().label}”...`, 'info', 0);
 
         try {
-          // Permite repintar el estado del botón antes de renderizar los lienzos
           await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
-          if (document.fonts && document.fonts.ready) {
-            await document.fonts.ready;
-          }
-
-          // Asegurar geometría actualizada antes de exportar
           renderAll();
 
           const canvas1 = await renderPage1ToCanvas();
           const canvas2 = renderPage2ToCanvas();
 
-          const jpegDataUrl1 = canvas1.toDataURL('image/jpeg', 0.94);
-          const jpegDataUrl2 = canvas2.toDataURL('image/jpeg', 0.94);
-
-          const jpegBytes1 = dataUrlToUint8Array(jpegDataUrl1);
-          const jpegBytes2 = dataUrlToUint8Array(jpegDataUrl2);
-
           const pdfBytes = buildPdfFromJpegs([
-            { jpegBytes: jpegBytes1, widthPx: canvas1.width, heightPx: canvas1.height },
-            { jpegBytes: jpegBytes2, widthPx: canvas2.width, heightPx: canvas2.height }
+            { jpegBytes: dataUrlToUint8Array(canvas1.toDataURL('image/jpeg', 0.94)), widthPx: canvas1.width, heightPx: canvas1.height },
+            { jpegBytes: dataUrlToUint8Array(canvas2.toDataURL('image/jpeg', 0.94)), widthPx: canvas2.width, heightPx: canvas2.height }
           ]);
 
           const fileName = 'ficha_caligrafia_quijote_6primaria.pdf';
           const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
 
-          // Solo revocamos la URL anterior al generar un nuevo PDF
-          if (state.lastPdfUrl) {
-            URL.revokeObjectURL(state.lastPdfUrl);
-          }
+          if (state.lastPdfUrl) URL.revokeObjectURL(state.lastPdfUrl);
           const blobUrl = URL.createObjectURL(pdfBlob);
           state.lastPdfUrl = blobUrl;
 
-          // Mostrar siempre en la barra superior el enlace directo y el botón Abrir PDF
           els.fallbackPdfLink.href = blobUrl;
           els.fallbackPdfLink.download = fileName;
           els.fallbackPdfLink.classList.remove('hidden');
           els.btnOpenPdf.classList.remove('hidden');
 
-          // Lanza la descarga automática
           const tempLink = document.createElement('a');
           tempLink.href = blobUrl;
           tempLink.download = fileName;
@@ -2072,11 +2206,10 @@
           tempLink.click();
           document.body.removeChild(tempLink);
 
-          showStatus('PDF A4 a doble cara generado con éxito. Si no se descargó automáticamente, pulsa “PDF listo · Guardar archivo” o “Abrir PDF”.', 'success', 9000);
+          showStatus('PDF A4 a doble cara generado (2 páginas exactas). Si no se descargó solo, pulsa “Guardar archivo” o “Abrir PDF”.', 'success', 8000);
         } catch (err) {
-          console.error('Error al generar el PDF:', err);
-          const detail = err && err.message ? err.message : 'Error inesperado al crear el archivo.';
-          showStatus(`No se pudo generar el PDF (${detail}). Puedes probar de nuevo o usar el botón Imprimir.`, 'error', 10000);
+          console.error('Error al generar PDF:', err);
+          showStatus(`No se pudo generar el PDF (${err && err.message ? err.message : 'error inesperado'}).`, 'error', 9000);
         } finally {
           els.btnDownloadPdf.disabled = false;
           els.btnPdfLabel.textContent = 'Descargar PDF (A4 doble cara)';
@@ -2102,14 +2235,51 @@
         }
       });
 
-      els.btnPrint.addEventListener('click', () => {
-        window.print();
+      els.btnPrint.addEventListener('click', () => window.print());
+
+      // Plegar / desplegar menú derecho
+      els.btnToggleSidebar.addEventListener('click', () => {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        els.editorSidebar.classList.toggle('collapsed', state.sidebarCollapsed);
+        els.iconToggleSidebar.style.transform = state.sidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+        setTimeout(() => {
+          if (state.viewMode !== 'custom') computeAutoZoom();
+        }, 220);
+      });
+
+      // Modos de vista y zoom
+      els.viewModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setViewMode(btn.dataset.view));
+      });
+
+      els.btnZoomIn.addEventListener('click', () => {
+        state.viewMode = 'custom';
+        updateViewModeButtons();
+        applyZoom(state.zoom + 0.1);
+      });
+
+      els.btnZoomOut.addEventListener('click', () => {
+        state.viewMode = 'custom';
+        updateViewModeButtons();
+        applyZoom(state.zoom - 0.1);
+      });
+
+      // Pestañas del menú derecho
+      els.tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Plantillas y dibujos
+      els.fontButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectFont(btn.dataset.font);
+        });
       });
 
       els.tplButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           loadTemplate(btn.dataset.template);
-          showStatus('Plantilla cargada correctamente en ambas caras.', 'info', 2500);
+          showStatus('Plantilla aplicada en tiempo real.', 'info', 2200);
         });
       });
 
@@ -2117,57 +2287,55 @@
         btn.addEventListener('click', () => {
           state.artId = btn.dataset.art;
           applyIllustrationUI();
-          requestAnimationFrame(renderAll);
+          scheduleRender();
         });
       });
 
-      // Edición libre de títulos y textos en tiempo real
+      // Edición en tiempo real de textos y encabezado
       const onManualTextChange = () => {
         state.mainTitle = els.inputMainTitle.value;
+        state.kicker = els.inputKicker.value;
         state.sub1 = els.inputSub1.value;
         state.sub2 = els.inputSub2.value;
         state.text1 = els.inputText1.value;
         state.text2 = els.inputText2.value;
-        renderAll();
+        scheduleRender();
       };
 
       els.inputMainTitle.addEventListener('input', onManualTextChange);
+      els.inputKicker.addEventListener('input', onManualTextChange);
       els.inputSub1.addEventListener('input', onManualTextChange);
       els.inputSub2.addEventListener('input', onManualTextChange);
       els.inputText1.addEventListener('input', onManualTextChange);
       els.inputText2.addEventListener('input', onManualTextChange);
 
-      // Conversor automático a comillas inglesas (“ ”)
       els.btnConvertQuotes.addEventListener('click', () => {
         els.inputText1.value = convertToEnglishQuotes(els.inputText1.value);
         els.inputText2.value = convertToEnglishQuotes(els.inputText2.value);
         state.text1 = els.inputText1.value;
         state.text2 = els.inputText2.value;
-        renderAll();
-        showStatus('Todas las comillas se han convertido a comillas inglesas (“ ”).', 'success', 3000);
+        scheduleRender();
+        showStatus('Comillas convertidas a comillas inglesas (“ ”).', 'success', 2600);
       });
 
-      // Restablecer calibración tipográfica
+      // Controles de tipografía y doble pauta en tiempo real
       els.btnReset.addEventListener('click', () => {
         state.fontSizePt = DEFAULTS.fontSizePt;
         state.letterSpacingPx = DEFAULTS.letterSpacingPx;
         state.xHeightPercent = DEFAULTS.xHeightPercent;
-
         els.ctrlSize.value = String(state.fontSizePt);
         els.ctrlTracking.value = String(state.letterSpacingPx);
         els.ctrlXHeight.value = String(state.xHeightPercent);
-
         syncControlLabels();
-        renderAll();
+        scheduleRender();
       });
 
-      // Tamaño de letra (validación permitida desde 10 pt hasta 23 pt)
       els.ctrlSize.addEventListener('input', (e) => {
         const value = parseFloat(e.target.value);
         if (!Number.isNaN(value)) {
           state.fontSizePt = Math.min(MAX_FONT_PT, Math.max(MIN_FONT_PT, value));
           syncControlLabels();
-          renderAll();
+          scheduleRender();
         }
       });
 
@@ -2176,7 +2344,7 @@
         if (!Number.isNaN(value)) {
           state.letterSpacingPx = value;
           syncControlLabels();
-          renderAll();
+          scheduleRender();
         }
       });
 
@@ -2185,25 +2353,33 @@
         if (!Number.isNaN(value)) {
           state.xHeightPercent = Math.min(180, Math.max(70, value));
           syncControlLabels();
-          renderAll();
+          scheduleRender();
         }
       });
 
-      // Inicialización esperando la carga real de Shadows Into Light Two
+      window.addEventListener('resize', () => {
+        if (state.viewMode !== 'custom') computeAutoZoom();
+      });
+
+      // Inicialización
       async function init() {
         syncControlLabels();
+        highlightFontButtons();
+        switchTab('tab-typo');
         loadTemplate('cap1-2');
+        setViewMode('fit-page');
 
         let isFontLoaded = false;
         try {
           if (document.fonts && typeof document.fonts.load === 'function') {
             await Promise.all([
-              document.fonts.load('20px "Shadows Into Light Two"'),
+              document.fonts.load('400 24px "Shadows Into Light Two"'),
+              document.fonts.load('400 24px "Playwrite ES"'),
               document.fonts.load('700 20px "Cinzel"'),
               document.fonts.load('600 16px "Nunito"')
             ]);
             await document.fonts.ready;
-            isFontLoaded = document.fonts.check('20px "Shadows Into Light Two"');
+            isFontLoaded = document.fonts.check(`24px "${getActiveFont().googleName}"`);
           }
         } catch (err) {
           isFontLoaded = false;
@@ -2211,12 +2387,12 @@
 
         updateFontBadge(isFontLoaded);
         renderAll();
+        computeAutoZoom();
 
         if (document.fonts && typeof document.fonts.addEventListener === 'function') {
           document.fonts.addEventListener('loadingdone', () => {
-            const ok = document.fonts.check('20px "Shadows Into Light Two"');
-            updateFontBadge(ok);
-            renderAll();
+            updateFontBadge(document.fonts.check(`24px "${getActiveFont().googleName}"`));
+            scheduleRender();
           });
         }
       }
